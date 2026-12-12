@@ -1,0 +1,33 @@
+SHELL := /bin/bash
+.PHONY: help check-host tools-debian fetch-xnu build-xnu build-uefi test-uefi inspect-hardware
+
+help:
+	@echo "Debxnu development targets:"
+	@echo "  make check-host        Check current build host"
+	@echo "  make tools-debian      Install Debian project tools (sudo)"
+	@echo "  make fetch-xnu         Clone upstream Apple XNU source"
+	@echo "  make build-xnu         Build XNU x86_64 (macOS + SDK only)"
+	@echo "  make build-uefi        Build the UEFI diagnostic loader (GNU-EFI)"
+	@echo "  make test-uefi         Run it in QEMU/OVMF using a temporary FAT image"
+	@echo "  make inspect-hardware  Print x86_64 hardware inventory"
+
+check-host:
+	./scripts/host-check.sh
+
+tools-debian:
+	sudo ./scripts/install-debian-tools.sh
+
+fetch-xnu:
+	./scripts/fetch-xnu.sh
+
+build-xnu:
+	./scripts/build-xnu-macos.sh
+
+build-uefi:
+	./scripts/build-uefi.sh
+
+test-uefi:
+	./scripts/test-uefi-qemu.sh
+
+inspect-hardware:
+	./scripts/inspect-hardware.sh

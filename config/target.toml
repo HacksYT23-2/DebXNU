@@ -1,0 +1,20 @@
+[project]
+name = "Debxnu"
+version = "0.0.1-dev"
+status = "bring-up-scaffold"
+
+[target]
+architecture = "x86_64"
+firmware = "UEFI"
+initial_hardware = "physical"
+
+[kernel]
+name = "XNU"
+upstream = "https://github.com/apple-oss-distributions/xnu"
+arch_config = "X86_64"
+kernel_config = "DEVELOPMENT"
+
+[userland]
+base_goal = "Debian-derived"
+binary_compatibility = "not-yet-implemented"
+package_goal = "dpkg-compatible-workflow"

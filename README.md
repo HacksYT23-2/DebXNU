@@ -1,2 +1,139 @@
-# DebXNU
-An operating system that runs Apple’s real XNU kernel under a Debian-inspired userspace, built for ordinary x86_64 PCs.
+# Debxnu
+
+**Debxnu** is an x86_64 operating-system research project aiming to combine the
+XNU (Mach + BSD) kernel with a Debian-derived userland and package ecosystem.
+
+> **Status: early bring-up scaffold — not a bootable operating system yet.**
+>
+> This repository does not contain Apple's XNU source, a working XNU bootloader,
+> a Darwin userspace, or a bootable installer. It contains project structure and
+> reproducible scripts to fetch and attempt an official XNU development-kernel
+> build on a supported macOS build host. Do not install anything to a physical
+> disk with this scaffold.
+
+## Architecture target
+
+- CPU: x86_64 / Intel 64
+- Firmware target: UEFI
+- Kernel: Apple's open-source XNU, `X86_64` architecture
+- Intended userland: Debian-derived, but **not Linux binaries unchanged**
+- Package format goal: `.deb` metadata and dpkg-compatible package workflows,
+  after a Darwin-compatible ABI/runtime exists
+- Initial hardware target: physical x86_64 machines; development should begin
+  with a spare disk and recovery media, never the host's primary disk.
+
+## Reality check: XNU is not a drop-in Linux kernel
+
+XNU is a hybrid Mach/BSD kernel with IOKit. Debian packages often contain
+Linux-specific binaries and depend on Linux system calls, glibc, systemd, or
+Linux kernel interfaces. They will not automatically run on XNU. Debxnu needs
+a Darwin-compatible userspace (launchd-style service model or a deliberate
+alternative, libc/system libraries, device management, init, and drivers)
+before a meaningful Debian package ecosystem can work.
+
+The public XNU source README documents x86_64 builds using the XNU make system
+and a macOS SDK. The upstream source is fetched separately by `scripts/fetch-xnu.sh`.
+The build script intentionally refuses to pretend that a generic Debian host
+can build XNU with a random Linux SDK.
+
+## Repository layout
+
+```text
+debxnu/
+├── README.md
+├── Makefile
+├── .gitignore
+├── .github/
+│   └── workflows/
+│       ├── uefi-build.yml
+│       └── xnu-build.yml
+├── config/
+│   ├── build.env.example
+│   └── target.toml
+├── docs/
+│   ├── ARCHITECTURE.md
+│   ├── BOOT_CHAIN.md
+│   ├── ROADMAP.md
+│   ├── SAFETY.md
+│   └── XNU_SOURCE.md
+├── scripts/
+│   ├── host-check.sh
+│   ├── install-debian-tools.sh
+│   ├── fetch-xnu.sh
+│   ├── build-xnu-macos.sh
+│   ├── build-uefi.sh
+│   └── inspect-hardware.sh
+├── boot/
+│   ├── README.md
+│   └── uefi/main.c
+├── kernel/
+│   └── README.md
+├── userspace/
+│   ├── README.md
+│   └── packages/
+│       └── README.md
+└── tools/
+    └── README.md
+```
+
+## Quick start on Debian
+
+```bash
+cd debxnu
+./scripts/host-check.sh
+sudo ./scripts/install-debian-tools.sh
+./scripts/fetch-xnu.sh
+```
+
+After pushing to GitHub, separate workflows build and test the UEFI application
+on Ubuntu and build XNU on an Intel macOS runner. They upload outputs as
+temporary Actions artifacts. You can also start either workflow manually from
+the repository's Actions page.
+
+This installs common *project* tools and downloads upstream XNU source into
+`third_party/xnu`. It does **not** build or boot XNU.
+
+## Building XNU (supported macOS build host)
+
+Use an Intel Mac or a macOS build host with Xcode Command Line Tools, a matching
+macOS SDK, and the upstream XNU dependencies/headers. Then:
+
+```bash
+cd debxnu
+./scripts/fetch-xnu.sh
+SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" ./scripts/build-xnu-macos.sh
+```
+
+The script invokes the upstream build for `ARCH_CONFIGS=X86_64` and
+`KERNEL_CONFIGS=DEVELOPMENT`. Upstream dependencies can vary by XNU revision;
+consult the exact upstream README and release-specific dependency guidance.
+A successful kernel compile is **not** equivalent to a bootable standalone OS.
+
+## Make targets
+
+```bash
+make help
+make check-host
+make tools-debian       # requires sudo
+make fetch-xnu
+make build-xnu          # macOS + SDK only
+make build-uefi         # Ubuntu/Debian + GNU-EFI
+make test-uefi          # QEMU/OVMF, temporary FAT image only
+make inspect-hardware
+```
+
+The UEFI target currently builds a diagnostic and image-validation prototype,
+not an XNU loader. It checks firmware graphics and memory-map services, verifies
+the pinned `boot_args` ABI, and validates a kernel file's Mach-O headers before
+exiting without handoff. The loader build can be developed on Ubuntu, but an
+upstream XNU kernel build still requires the macOS SDK/toolchain described above.
+The GitHub Actions workflow can run the XNU build on an Intel macOS runner and
+publish its kernel output as a downloadable Actions artifact; it does not make
+the kernel bootable.
+
+## Upstream
+
+- XNU: https://github.com/apple-oss-distributions/xnu
+- XNU build instructions: https://github.com/apple-oss-distributions/xnu/blob/main/README.md
+
+See `docs/BOOT_CHAIN.md` before attempting any physical boot work.

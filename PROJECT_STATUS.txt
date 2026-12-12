@@ -1,0 +1,5 @@
+Debxnu 0.0.1-dev
+Target: x86_64 UEFI physical PCs
+Kernel: upstream Apple XNU (actual Mach + BSD)
+Status: UEFI diagnostic/Mach-O validation prototype builds and runs in QEMU/OVMF; NOT an XNU loader or bootable
+Next: run the macOS XNU workflow; implement kernel loading and XNU handoff.
