@@ -3,8 +3,8 @@
 Debxnu uses Apple's upstream XNU source from
 `https://github.com/apple-oss-distributions/xnu`.
 
-- Pinned revision: `f6217f891ac0bb64f3d375211650a4c1ff8ca1ea`
-- Upstream version: `xnu-12377.1.9` (2025-10-16)
+- Pinned revision: `a1e26a70f38d1d7daa7b49b258e2f8538ad81650`
+- Upstream version: `xnu-11417.121.6` (macOS 15.5 / Darwin 24.5.0)
 - License notice: `third_party/xnu/APPLE_LICENSE` (Apple Public Source License);
   review individual source file headers for component-specific terms
 - Local source: `third_party/xnu` (ignored by Git; fetched separately)
@@ -12,7 +12,8 @@ Debxnu uses Apple's upstream XNU source from
 The pin is stored in `config/build.env.example` and used by
 `scripts/fetch-xnu.sh`. Override `XNU_REVISION` only when intentionally testing
 another upstream revision, and record that choice here and in the project
-configuration.
+configuration. On macOS, the build script passes `RC_DARWIN_KERNEL_VERSION`;
+by default it uses the host's Darwin version from `uname -r`.
 
 Upstream's build instructions require a macOS SDK/toolchain for this target.
 This Ubuntu host can fetch and inspect the source and build Debxnu's UEFI

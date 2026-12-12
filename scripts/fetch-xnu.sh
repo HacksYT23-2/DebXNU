@@ -3,7 +3,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DEST="$ROOT/third_party/xnu"
 URL="${XNU_REPO:-https://github.com/apple-oss-distributions/xnu}"
-REVISION="${XNU_REVISION:-f6217f891ac0bb64f3d375211650a4c1ff8ca1ea}"
+REVISION="${XNU_REVISION:-a1e26a70f38d1d7daa7b49b258e2f8538ad81650}"
 [[ "$REVISION" =~ ^[0-9a-fA-F]{40}$ ]] || {
   echo "XNU_REVISION must be a full 40-character Git commit ID." >&2
   exit 2

@@ -26,7 +26,7 @@ jobs:
         run: make fetch-xnu
 
       - name: Build XNU x86_64 DEVELOPMENT
-        run: SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" make build-xnu
+        run: RC_DARWIN_KERNEL_VERSION=24.5.0 SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" make build-xnu
 
       - name: Verify kernel artifact
         run: |

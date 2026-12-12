@@ -17,11 +17,14 @@ command -v xcrun >/dev/null || { echo "xcrun is required." >&2; exit 2; }
 SDKROOT="${SDKROOT:-$(xcrun --sdk macosx --show-sdk-path)}"
 [[ -d "$SDKROOT" ]] || { echo "SDKROOT does not exist: $SDKROOT" >&2; exit 2; }
 JOBS="${BUILD_JOBS:-$(sysctl -n hw.ncpu)}"
+RC_DARWIN_KERNEL_VERSION="${RC_DARWIN_KERNEL_VERSION:-$(uname -r)}"
 echo "Building upstream XNU for x86_64 DEVELOPMENT"
 echo "SDKROOT=$SDKROOT"
 echo "Jobs=$JOBS"
+echo "RC_DARWIN_KERNEL_VERSION=$RC_DARWIN_KERNEL_VERSION"
 echo "NOTE: this compiles a kernel artifact; it does not create a standalone Debxnu boot image."
 cd "$XNU_DIR"
-make -j"$JOBS" SDKROOT="$SDKROOT" ARCH_CONFIGS=X86_64 KERNEL_CONFIGS=DEVELOPMENT
+make -j"$JOBS" SDKROOT="$SDKROOT" ARCH_CONFIGS=X86_64 KERNEL_CONFIGS=DEVELOPMENT \
+	RC_DARWIN_KERNEL_VERSION="$RC_DARWIN_KERNEL_VERSION"
 echo
 echo "Build command completed. Inspect XNU's BUILD output and upstream docs."
