@@ -14,6 +14,7 @@ on:
       - scripts/fetch-libdispatch.sh
       - scripts/prepare-xnu-availability.sh
       - scripts/prepare-xnu-build-deps.sh
+      - scripts/prepare-xnu-codesign-headers.sh
       - scripts/prepare-xnu-trustcache-headers.sh
       - patches/xnu/**
 

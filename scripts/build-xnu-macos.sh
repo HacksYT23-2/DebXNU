@@ -41,6 +41,7 @@ export SDKROOT RC_DARWIN_KERNEL_VERSION
 export BUILD_JOBS="$JOBS"
 export BUILD_WERROR
 "$ROOT/scripts/prepare-xnu-build-deps.sh"
+"$ROOT/scripts/prepare-xnu-codesign-headers.sh" "$XNU_DIR"
 echo "Building upstream XNU for x86_64 DEVELOPMENT"
 echo "SDKROOT=$SDKROOT"
 echo "Jobs=$JOBS"
