@@ -6,10 +6,10 @@ XNU (Mach + BSD) kernel with a Debian-derived userland and package ecosystem.
 > **Status: early bring-up scaffold — not a bootable operating system yet.**
 >
 > This repository does not contain Apple's XNU source, a working XNU bootloader,
-> a Darwin userspace, or a bootable installer. It contains project structure and
-> reproducible scripts to fetch and attempt an official XNU development-kernel
-> build on a supported macOS build host. Do not install anything to a physical
-> disk with this scaffold.
+> a Darwin userspace, or a bootable installer. It contains a UEFI diagnostic,
+> a data-only root filesystem skeleton, and scripts to fetch and build upstream
+> XNU on a supported macOS build host. Do not install anything to a physical disk
+> with this scaffold.
 
 ## Architecture target
 
@@ -55,6 +55,7 @@ debxnu/
 │   ├── BOOT_CHAIN.md
 │   ├── ROADMAP.md
 │   ├── SAFETY.md
+│   ├── ROOTFS.md
 │   └── XNU_SOURCE.md
 ├── scripts/
 │   ├── host-check.sh
@@ -62,6 +63,7 @@ debxnu/
 │   ├── fetch-xnu.sh
 │   ├── build-xnu-macos.sh
 │   ├── build-uefi.sh
+│   ├── build-rootfs.sh
 │   ├── test-uefi-qemu.sh
 │   └── inspect-hardware.sh
 ├── boot/
@@ -71,8 +73,11 @@ debxnu/
 │   └── README.md
 ├── userspace/
 │   ├── README.md
+│   ├── base-files.dirs
+│   ├── base-files/
 │   └── packages/
-│       └── README.md
+│       ├── README.md
+│       └── debxnu-base-files.control
 └── tools/
     ├── README.md
     └── make-test-macho.py
@@ -121,8 +126,14 @@ make fetch-xnu
 make build-xnu          # macOS + SDK only
 make build-uefi         # Ubuntu/Debian + GNU-EFI
 make test-uefi          # QEMU/OVMF, temporary FAT image only
+make build-rootfs       # Debian-format filesystem skeleton; dpkg-deb required
 make inspect-hardware
 ```
+
+`make build-rootfs` creates a data-only Debian package and an unpacked root
+filesystem skeleton under `build/`. It establishes the target layout but is
+not a bootable Debian installation or a complete Debxnu userspace; see
+[`docs/ROOTFS.md`](docs/ROOTFS.md).
 
 The UEFI target currently builds a diagnostic and image-validation prototype,
 not an XNU loader. It checks firmware graphics and memory-map services, verifies

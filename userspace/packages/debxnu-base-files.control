@@ -1,0 +1,9 @@
+Package: debxnu-base-files
+Version: 0.0.1
+Section: base
+Priority: required
+Architecture: all
+Maintainer: Debxnu Contributors <debxnu@example.invalid>
+Description: Initial filesystem layout and release metadata for Debxnu
+ This data-only package establishes the target filesystem skeleton. It does
+ not provide a bootable userspace or Linux compatibility layer.

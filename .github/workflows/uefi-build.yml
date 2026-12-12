@@ -9,10 +9,13 @@ on:
       - Makefile
       - boot/**
       - config/build.env.example
+      - docs/ROOTFS.md
       - scripts/build-uefi.sh
+      - scripts/build-rootfs.sh
       - scripts/fetch-xnu.sh
       - scripts/test-uefi-qemu.sh
       - tools/make-test-macho.py
+      - userspace/**
 
 permissions:
   contents: read
@@ -33,6 +36,18 @@ jobs:
       - name: Fetch pinned XNU ABI headers
         run: make fetch-xnu
 
+      - name: Build Debxnu root filesystem skeleton
+        run: make build-rootfs
+
+      - name: Verify Debian package and staged layout
+        run: |
+          test "$(dpkg-deb --field build/packages/debxnu-base-files_0.0.1_all.deb Package)" = debxnu-base-files
+          test "$(dpkg-deb --field build/packages/debxnu-base-files_0.0.1_all.deb Architecture)" = all
+          test -s build/rootfs/etc/os-release
+          test -s build/rootfs/etc/debxnu-release
+          test -d build/rootfs/var/db/debxnu/pkg
+          test ! -x build/rootfs/bin/sh
+
       - name: Build UEFI application
         run: make build-uefi
 
@@ -44,5 +59,15 @@ jobs:
         with:
           name: debxnu-uefi-prototype
           path: build/uefi/BOOTX64.EFI
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload Debxnu root filesystem skeleton
+        uses: actions/upload-artifact@v4
+        with:
+          name: debxnu-rootfs-skeleton
+          path: |
+            build/packages/debxnu-base-files_0.0.1_all.deb
+            build/rootfs/
           if-no-files-found: error
           retention-days: 7
