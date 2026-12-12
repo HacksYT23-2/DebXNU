@@ -10,6 +10,11 @@ on:
       - config/build.env.example
       - scripts/build-xnu-macos.sh
       - scripts/fetch-xnu.sh
+      - scripts/fetch-availabilityversions.sh
+      - scripts/fetch-libdispatch.sh
+      - scripts/prepare-xnu-availability.sh
+      - scripts/prepare-xnu-build-deps.sh
+      - patches/xnu/**
 
 permissions:
   contents: read
@@ -23,10 +28,29 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Fetch pinned XNU
-        run: make fetch-xnu
+        run: make fetch-xnu fetch-availabilityversions fetch-libdispatch
+
+      - name: Verify XNU availability helper
+        env:
+          RC_DARWIN_KERNEL_VERSION: "24.5.0"
+          XNU_AVAILABILITY_PL: ${{ github.workspace }}/third_party/AvailabilityVersions/availability.pl
+        run: |
+          scripts/prepare-xnu-availability.sh third_party/xnu
+          mkdir -p build/xnu-preflight
+          bash third_party/xnu/bsd/sys/make_symbol_aliasing.sh \
+            "$(xcrun --sdk macosx --show-sdk-path)" \
+            build/xnu-preflight/_symbol_aliasing.h
+          test -s build/xnu-preflight/_symbol_aliasing.h
+
+      - name: Prepare XNU SDK dependencies
+        env:
+          RC_DARWIN_KERNEL_VERSION: "24.5.0"
+          XNU_AVAILABILITY_PL: ${{ github.workspace }}/third_party/AvailabilityVersions/availability.pl
+        run: |
+          SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" scripts/prepare-xnu-build-deps.sh
 
       - name: Build XNU x86_64 DEVELOPMENT
-        run: RC_DARWIN_KERNEL_VERSION=24.5.0 SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" make build-xnu
+        run: RC_DARWIN_KERNEL_VERSION=24.5.0 XNU_AVAILABILITY_PL="$GITHUB_WORKSPACE/third_party/AvailabilityVersions/availability.pl" SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" make build-xnu
 
       - name: Verify kernel artifact
         run: |

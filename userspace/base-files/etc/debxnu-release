@@ -1,0 +1,5 @@
+Debxnu 0.0.1-dev
+Target: x86_64 UEFI PC
+Kernel: Apple XNU (Mach + BSD)
+Userland ABI: Darwin-compatible; bring-up in progress
+Package format: Debian .deb; runtime compatibility is not implied
