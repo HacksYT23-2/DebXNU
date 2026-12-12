@@ -62,6 +62,7 @@ debxnu/
 │   ├── fetch-xnu.sh
 │   ├── build-xnu-macos.sh
 │   ├── build-uefi.sh
+│   ├── test-uefi-qemu.sh
 │   └── inspect-hardware.sh
 ├── boot/
 │   ├── README.md
@@ -73,7 +74,8 @@ debxnu/
 │   └── packages/
 │       └── README.md
 └── tools/
-    └── README.md
+    ├── README.md
+    └── make-test-macho.py
 ```
 
 ## Quick start on Debian

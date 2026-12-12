@@ -1,0 +1,7 @@
+third_party/
+build/
+dist/
+*.log
+.DS_Store
+.env
+config/build.env

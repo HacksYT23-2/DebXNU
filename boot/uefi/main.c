@@ -2,6 +2,7 @@
 #include <efilib.h>
 #include <pexpert/i386/boot.h>
 
+/* Mach-O constants/layout match Apple's pinned loader.h and mach/machine.h. */
 #define DEBXNU_MH_MAGIC_64 0xfeedfacfU
 #define DEBXNU_CPU_TYPE_X86_64 0x01000007U
 #define DEBXNU_MH_EXECUTE 0x2U
@@ -136,6 +137,7 @@ probe_xnu_kernel(EFI_HANDLE image_handle, EFI_SYSTEM_TABLE *system_table)
 		}
 		command = (struct debxnu_load_command *)((UINT8 *)commands + cursor);
 		if (command->cmdsize < sizeof(struct debxnu_load_command) ||
+		    (command->cmdsize & 7) != 0 ||
 		    command->cmdsize > header.sizeofcmds - cursor) {
 			result = EFI_LOAD_ERROR;
 			goto done;
@@ -238,6 +240,7 @@ efi_main(EFI_HANDLE image_handle, EFI_SYSTEM_TABLE *system_table)
 	    &descriptor_version);
 	if (EFI_ERROR(status) || descriptor_size == 0) {
 		Print(L"Memory map read failed (status 0x%lx)\r\n", status);
+		uefi_call_wrapper(system_table->BootServices->FreePool, 1, memory_map);
 		return EFI_DEVICE_ERROR;
 	}
 

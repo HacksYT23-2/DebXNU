@@ -40,9 +40,9 @@ segment = struct.pack(
 )
 
 destination = Path(sys.argv[1])
-invalid = len(sys.argv) > 2 and sys.argv[2] == "--invalid"
+fixture_mode = sys.argv[2] if len(sys.argv) > 2 else "valid"
 destination.parent.mkdir(parents=True, exist_ok=True)
-if invalid:
+if fixture_mode == "--invalid-arch":
     header = struct.pack(
         "<IiiIIIII",
         MH_MAGIC_64,
@@ -51,6 +51,21 @@ if invalid:
         MH_EXECUTE,
         1,
         segment_size,
+        0,
+        0,
+    )
+elif fixture_mode == "--invalid-segment":
+    segment = struct.pack(
+        "<II16sQQQQiiII",
+        LC_SEGMENT_64,
+        segment_size,
+        b"__TEXT",
+        0x100000,
+        0x1000,
+        0,
+        file_size + 1,
+        7,
+        5,
         0,
         0,
     )

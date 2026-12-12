@@ -1,0 +1,44 @@
+name: XNU x86_64 development build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/xnu-build.yml
+      - Makefile
+      - config/build.env.example
+      - scripts/build-xnu-macos.sh
+      - scripts/fetch-xnu.sh
+
+permissions:
+  contents: read
+
+jobs:
+  build-xnu:
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    steps:
+      - name: Check out Debxnu
+        uses: actions/checkout@v4
+
+      - name: Fetch pinned XNU
+        run: make fetch-xnu
+
+      - name: Build XNU x86_64 DEVELOPMENT
+        run: SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" make build-xnu
+
+      - name: Verify kernel artifact
+        run: |
+          kernel="third_party/xnu/BUILD/obj/DEVELOPMENT/X86_64/kernel.development"
+          test -s "$kernel"
+          file "$kernel"
+          shasum -a 256 "$kernel"
+
+      - name: Upload kernel build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: xnu-x86_64-development
+          path: third_party/xnu/BUILD/obj/DEVELOPMENT/X86_64/kernel.development
+          if-no-files-found: error
+          retention-days: 7

@@ -7,7 +7,7 @@ QEMU_DATA_DIR="${QEMU_DATA_DIR:-/usr/share/qemu}"
 SEA_BIOS_DIR="${SEA_BIOS_DIR:-/usr/share/seabios}"
 OVMF_CODE="${OVMF_CODE:-/usr/share/OVMF/OVMF_CODE_4M.fd}"
 OVMF_VARS="${OVMF_VARS:-/usr/share/OVMF/OVMF_VARS_4M.fd}"
-TIMEOUT_SECONDS="${QEMU_TIMEOUT_SECONDS:-20}"
+TIMEOUT_SECONDS="${QEMU_TIMEOUT_SECONDS:-10}"
 
 [[ -s "$APP" ]] || { echo "Build the UEFI app first: make build-uefi" >&2; exit 2; }
 command -v "$QEMU_BIN" >/dev/null || { echo "Missing QEMU executable: $QEMU_BIN" >&2; exit 2; }
@@ -66,14 +66,16 @@ for expected in \
 	fi
 done
 
-python3 "$ROOT/tools/make-test-macho.py" "$ESP/EFI/DEBXNU/kernel.development" --invalid
-run_qemu "$TMP/qemu-invalid.log"
-if ! grep -Fq "XNU kernel image failed Mach-O validation" "$TMP/qemu-invalid.log"; then
-	cat "$TMP/qemu-invalid.log"
-	echo "The UEFI app did not reject the wrong-architecture fixture." >&2
-	exit 1
-fi
+for invalid_fixture in --invalid-arch --invalid-segment; do
+	python3 "$ROOT/tools/make-test-macho.py" "$ESP/EFI/DEBXNU/kernel.development" "$invalid_fixture"
+	run_qemu "$TMP/qemu-$invalid_fixture.log"
+	if ! grep -Fq "XNU kernel image failed Mach-O validation" "$TMP/qemu-$invalid_fixture.log"; then
+		cat "$TMP/qemu-$invalid_fixture.log"
+		echo "The UEFI app did not reject fixture $invalid_fixture." >&2
+		exit 1
+	fi
+done
 
-echo "UEFI diagnostic app ran under QEMU/OVMF with valid and invalid fixtures."
-echo "Checked GOP, memory map, XNU boot ABI, Mach-O acceptance/rejection, and no-handoff behavior."
+echo "UEFI diagnostic app ran under QEMU/OVMF with valid and malformed fixtures."
+echo "Checked GOP, memory map, XNU boot ABI, Mach-O validation, and no-handoff behavior."
 echo "QEMU used only a temporary FAT-backed test image; no host disks were attached."
