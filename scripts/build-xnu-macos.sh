@@ -54,6 +54,8 @@ echo "NOTE: this compiles a kernel artifact; it does not create a standalone Deb
 cd "$XNU_DIR"
 make_args=("-j$JOBS" "SDKROOT=$SDKROOT" ARCH_CONFIGS=X86_64 KERNEL_CONFIGS=DEVELOPMENT
 	"BUILD_WERROR=$BUILD_WERROR" "RC_DARWIN_KERNEL_VERSION=$RC_DARWIN_KERNEL_VERSION")
+# x86_64 has no exclaves, so no libTightbeam: its _tb_* exports would fail Private.symbolset.
+make_args+=("TIGHTBEAM_EXPORTS=")
 if [[ -n "${XNU_AVAILABILITY_PL:-}" ]]; then
 	make_args+=("XNU_AVAILABILITY_PL=$XNU_AVAILABILITY_PL")
 fi

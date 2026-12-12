@@ -1,0 +1,34 @@
+diff --git a/.github/workflows/xnu-build.yml b/.github/workflows/xnu-build.yml
+index b2f2f06..f4cc157 100644
+--- a/.github/workflows/xnu-build.yml
++++ b/.github/workflows/xnu-build.yml
+@@ -59,7 +59,7 @@ jobs:
+ 
+       - name: Verify kernel artifact
+         run: |
+-          kernel="third_party/xnu/BUILD/obj/DEVELOPMENT/X86_64/kernel.development"
++          kernel="third_party/xnu/BUILD/obj/DEVELOPMENT_X86_64/kernel.development"
+           test -s "$kernel"
+           file "$kernel"
+           shasum -a 256 "$kernel"
+@@ -68,6 +68,6 @@ jobs:
+         uses: actions/upload-artifact@v4
+         with:
+           name: xnu-x86_64-development
+-          path: third_party/xnu/BUILD/obj/DEVELOPMENT/X86_64/kernel.development
++          path: third_party/xnu/BUILD/obj/DEVELOPMENT_X86_64/kernel.development
+           if-no-files-found: error
+           retention-days: 7
+diff --git a/scripts/build-xnu-macos.sh b/scripts/build-xnu-macos.sh
+index e099eb7..4769324 100755
+--- a/scripts/build-xnu-macos.sh
++++ b/scripts/build-xnu-macos.sh
+@@ -54,6 +54,8 @@ echo "NOTE: this compiles a kernel artifact; it does not create a standalone Deb
+ cd "$XNU_DIR"
+ make_args=("-j$JOBS" "SDKROOT=$SDKROOT" ARCH_CONFIGS=X86_64 KERNEL_CONFIGS=DEVELOPMENT
+ 	"BUILD_WERROR=$BUILD_WERROR" "RC_DARWIN_KERNEL_VERSION=$RC_DARWIN_KERNEL_VERSION")
++# x86_64 has no exclaves, so no libTightbeam: its _tb_* exports would fail Private.symbolset.
++make_args+=("TIGHTBEAM_EXPORTS=")
+ if [[ -n "${XNU_AVAILABILITY_PL:-}" ]]; then
+ 	make_args+=("XNU_AVAILABILITY_PL=$XNU_AVAILABILITY_PL")
+ fi
