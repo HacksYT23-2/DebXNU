@@ -18,13 +18,38 @@ SDKROOT="${SDKROOT:-$(xcrun --sdk macosx --show-sdk-path)}"
 [[ -d "$SDKROOT" ]] || { echo "SDKROOT does not exist: $SDKROOT" >&2; exit 2; }
 JOBS="${BUILD_JOBS:-$(sysctl -n hw.ncpu)}"
 RC_DARWIN_KERNEL_VERSION="${RC_DARWIN_KERNEL_VERSION:-$(uname -r)}"
+if [[ -z "${XNU_AVAILABILITY_PL:-}" && -x "$ROOT/third_party/AvailabilityVersions/availability.pl" ]]; then
+	XNU_AVAILABILITY_PL="$ROOT/third_party/AvailabilityVersions/availability.pl"
+fi
+SDK_AVAILABILITY_PL="$SDKROOT/${DRIVERKITROOT:-}/usr/local/libexec/availability.pl"
+if [[ -z "${XNU_AVAILABILITY_PL:-}" && ! -x "$SDK_AVAILABILITY_PL" ]]; then
+	echo "The public SDK has no executable availability.pl helper." >&2
+	echo "Run make fetch-availabilityversions or set XNU_AVAILABILITY_PL to Apple's helper." >&2
+	exit 2
+fi
+if [[ -n "${XNU_AVAILABILITY_PL:-}" ]]; then
+	[[ -x "$XNU_AVAILABILITY_PL" ]] || { echo "XNU_AVAILABILITY_PL is not executable: $XNU_AVAILABILITY_PL" >&2; exit 2; }
+	[[ -x "$(dirname "$XNU_AVAILABILITY_PL")/availability" && -f "$(dirname "$XNU_AVAILABILITY_PL")/availability.dsl" ]] || {
+		echo "XNU_AVAILABILITY_PL must be from an AvailabilityVersions checkout containing availability and availability.dsl." >&2
+		exit 2
+	}
+	export XNU_AVAILABILITY_PL
+fi
+"$ROOT/scripts/prepare-xnu-availability.sh" "$XNU_DIR"
 echo "Building upstream XNU for x86_64 DEVELOPMENT"
 echo "SDKROOT=$SDKROOT"
 echo "Jobs=$JOBS"
 echo "RC_DARWIN_KERNEL_VERSION=$RC_DARWIN_KERNEL_VERSION"
+if [[ -n "${XNU_AVAILABILITY_PL:-}" ]]; then
+	echo "XNU_AVAILABILITY_PL=$XNU_AVAILABILITY_PL"
+fi
 echo "NOTE: this compiles a kernel artifact; it does not create a standalone Debxnu boot image."
 cd "$XNU_DIR"
-make -j"$JOBS" SDKROOT="$SDKROOT" ARCH_CONFIGS=X86_64 KERNEL_CONFIGS=DEVELOPMENT \
-	RC_DARWIN_KERNEL_VERSION="$RC_DARWIN_KERNEL_VERSION"
+make_args=("-j$JOBS" "SDKROOT=$SDKROOT" ARCH_CONFIGS=X86_64 KERNEL_CONFIGS=DEVELOPMENT
+	"RC_DARWIN_KERNEL_VERSION=$RC_DARWIN_KERNEL_VERSION")
+if [[ -n "${XNU_AVAILABILITY_PL:-}" ]]; then
+	make_args+=("XNU_AVAILABILITY_PL=$XNU_AVAILABILITY_PL")
+fi
+make "${make_args[@]}"
 echo
 echo "Build command completed. Inspect XNU's BUILD output and upstream docs."

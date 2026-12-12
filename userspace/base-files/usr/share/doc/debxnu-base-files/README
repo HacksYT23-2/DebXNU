@@ -1,0 +1,10 @@
+Debxnu base-files package
+
+This package provides the initial Debxnu filesystem layout and release
+identification files. It does not contain an init system, libc, shell, or
+commands, and is not a bootable operating system by itself.
+
+Debian's .deb container format is used for package metadata and distribution.
+Executable packages must target Debxnu's Darwin-compatible ABI; ordinary
+Debian GNU/Linux binaries require Linux kernel interfaces and are not expected
+to run on XNU.

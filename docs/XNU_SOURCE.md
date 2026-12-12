@@ -5,6 +5,8 @@ Debxnu uses Apple's upstream XNU source from
 
 - Pinned revision: `a1e26a70f38d1d7daa7b49b258e2f8538ad81650`
 - Upstream version: `xnu-11417.121.6` (macOS 15.5 / Darwin 24.5.0)
+- Availability helper pin: Apple `AvailabilityVersions-151`, commit
+  `80d3cf03b6e9a9eebe90be15bea964dfa10c476e`
 - License notice: `third_party/xnu/APPLE_LICENSE` (Apple Public Source License);
   review individual source file headers for component-specific terms
 - Local source: `third_party/xnu` (ignored by Git; fetched separately)
@@ -14,6 +16,14 @@ The pin is stored in `config/build.env.example` and used by
 another upstream revision, and record that choice here and in the project
 configuration. On macOS, the build script passes `RC_DARWIN_KERNEL_VERSION`;
 by default it uses the host's Darwin version from `uname -r`.
+
+The availability helper pin is stored in `config/build.env.example` and fetched
+by `scripts/fetch-availabilityversions.sh` into `third_party/AvailabilityVersions`.
+
+The public Xcode macOS SDK can omit XNU's expected `availability.pl` helper.
+Debxnu pins Apple's `AvailabilityVersions` source separately and applies a
+small build-only patch that lets XNU use its official helper from that checkout.
+The XNU source itself remains Apple's pinned upstream revision.
 
 Upstream's build instructions require a macOS SDK/toolchain for this target.
 This Ubuntu host can fetch and inspect the source and build Debxnu's UEFI
