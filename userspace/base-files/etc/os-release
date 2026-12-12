@@ -1,0 +1,6 @@
+NAME="Debxnu"
+ID=debxnu
+ID_LIKE=debian
+PRETTY_NAME="Debxnu 0.0.1-dev"
+VERSION_ID="0.0.1-dev"
+VERSION_CODENAME=development

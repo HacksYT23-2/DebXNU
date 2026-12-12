@@ -18,6 +18,7 @@
 - [ ] Boot XNU in a controlled test environment
 
 ## Phase 2 — minimum userspace
+- [x] Define initial root filesystem layout and Debian-format base-files package
 - [ ] Darwin-compatible init/service manager
 - [ ] libc and basic command-line utilities
 - [ ] Root filesystem and device management
