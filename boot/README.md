@@ -37,12 +37,17 @@ disabled, the expected selectors, and the `EAX` boot-structure pointer. It
 reports via QEMU debugcon and exits through the test-only
 `isa-debug-exit` device.
 
-When the QEMU/OVMF test passes, it demonstrates this UEFI long-mode exit path
-on that emulator configuration. It still does **not** load XNU, build real XNU
-`boot_args`, create an Apple device tree, load Mach-O segments, or perform an
-XNU handoff. The test has no return path after `ExitBootServices` and is
-deliberately separate from the normal UEFI diagnostic. The low-memory identity
-map is test scaffolding, not a production loader memory map.
+This probe passed in GitHub Actions run
+[49104953631](https://github.com/HacksYT23-2/DebXNU/actions/runs/49104953631).
+Its captured debugcon output included the expected
+`DEBXNU_UEFI_LONGMODE_EXIT_PASS` marker with paging, long mode, and interrupts
+disabled and the test `boot_args` pointer in `EAX`. This verifies the
+transition under that QEMU/OVMF configuration only. It still does **not** load
+XNU, build real XNU `boot_args`, create an Apple device tree, load Mach-O
+segments, or perform an XNU handoff. The test has no return path after
+`ExitBootServices` and is deliberately separate from the normal UEFI
+diagnostic. The low-memory identity map is test scaffolding, not a production
+loader memory map.
 
 ## Other tests
 

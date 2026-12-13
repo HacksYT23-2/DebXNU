@@ -2,12 +2,13 @@
 
 ## Current status
 
-**The repository has a UEFI diagnostic and a UEFI-to-protected-mode test probe under CI validation, but no XNU loader or bootable XNU image.** The diagnostic checks GOP and the UEFI memory map, statically checks the pinned XNU x86 `boot_args` size/revision, and validates Mach-O load-command, section-table, segment, and `LC_UNIXTHREAD` entry-point bounds for an optional kernel file. It returns to firmware without loading or starting the kernel.
+**The repository has a UEFI diagnostic plus two tested entry-state probes, but no XNU loader or bootable XNU image.** The diagnostic checks GOP and the UEFI memory map, statically checks the pinned XNU x86 `boot_args` size/revision, and validates Mach-O load-command, section-table, segment, and `LC_UNIXTHREAD` entry-point bounds for an optional kernel file. It returns to firmware without loading or starting the kernel.
 
-The branch adds two isolated QEMU tests that exercise different portions of the entry path:
+Two isolated QEMU tests now pass in GitHub Actions run
+[49104953631](https://github.com/HacksYT23-2/DebXNU/actions/runs/49104953631):
 
 - `make test-xnu-entry` verifies a known Multiboot-supplied 32-bit protected-mode state and the expected `EAX` boot-structure register convention.
-- `make test-uefi-transition` is designed to boot a separate UEFI app, exit Boot Services, transition from long mode to legacy 32-bit protected mode with paging off, and check a dummy entry point. Its CI run is the verification gate.
+- `make test-uefi-transition` boots a separate UEFI app, exits Boot Services, transitions from long mode to legacy 32-bit protected mode with paging off, and checks a dummy entry point. Its captured debugcon output contains `DEBXNU_UEFI_LONGMODE_EXIT_PASS`.
 
 Neither test loads XNU or constructs complete kernel boot arguments. A successful upstream XNU build and a successful transition-probe test are not equivalent to a bootable standalone OS.
 
@@ -46,18 +47,23 @@ map exclusions, kernel collection requirements, and the full boot protocol.
 ## QEMU test boundaries
 
 The Multiboot probe checks the XNU entry preconditions in a controlled 32-bit
-test environment. The proposed UEFI transition probe uses its own temporary
-4-level page tables mapping the first 4 GiB identity, an in-image transition
-blob below 4 GiB, a low stack, and a small revision-0/version-2 ABI sentinel.
-It calls `ExitBootServices` and then transfers to a dummy entry; it does not
-return to firmware.
+test environment. The UEFI transition probe uses its own temporary 4-level page
+tables mapping the first 4 GiB identity, an in-image transition blob below
+4 GiB, a low stack, and a small revision-0/version-2 ABI sentinel. It calls
+`ExitBootServices` and then transfers to a dummy entry; it does not return to
+firmware. The uploaded debugcon log for run 49104953631 records:
 
-These tests do **not** prove the transition will work on arbitrary firmware,
-do not use a real XNU `boot_args`, and do not load or enter the XNU kernel.
-The UEFI probe's page tables map the first 4 GiB with 2-MiB identity pages as
-test scaffolding; the real loader must build its final map from the firmware
-memory map and avoid reserved/MMIO regions and conflicts with its kernel,
-boot arguments, device tree, stack, and page tables.
+```
+DEBXNU_UEFI_LONGMODE_EXIT_PASS: PE=1 PG=0 LMA=0 LME=0 IF=0; flat 32-bit CS/DS/ES/SS; EAX boot_args Revision=0 Version=2
+```
+
+This verifies the mode-transition and sentinel checks under that QEMU/OVMF
+configuration only. It does **not** prove the transition will work on
+arbitrary firmware, does not use a real XNU `boot_args`, and does not load or
+enter the XNU kernel. The probe's page tables map the first 4 GiB with 2-MiB
+identity pages as test scaffolding; the real loader must build its final map
+from the firmware memory map and avoid reserved/MMIO regions and conflicts
+with its kernel, boot arguments, device tree, stack, and page tables.
 
 ## Remaining work
 
@@ -66,7 +72,7 @@ boot arguments, device tree, stack, and page tables.
 - [x] Validate the x86_64 `LC_UNIXTHREAD` entry point against file-backed segment ranges.
 - [x] Inspect the fresh XNU artifact and record observed segment/symbol layout.
 - [x] Test the 32-bit protected-mode entry preconditions in QEMU.
-- [ ] Test a UEFI-to-legacy-protected-mode transition to a dummy entry in QEMU/OVMF.
+- [x] Test a UEFI-to-legacy-protected-mode transition to a dummy entry in QEMU/OVMF.
 - [ ] Verify actual XNU kernel-image/kernel-collection requirements and all segment relocation/loading rules.
 - [ ] Construct complete XNU `boot_args`, memory map, and device tree.
 - [ ] Implement the real Mach-O load and XNU handoff with reserved-memory checks.

@@ -102,7 +102,7 @@ debxnu/
 
 ## Quick start on Debian
 
-~~~bash
+~~~
 cd debxnu
 ./scripts/host-check.sh
 sudo ./scripts/install-debian-tools.sh
@@ -124,7 +124,7 @@ not build or boot XNU.
 Use an Intel Mac or a macOS build host with Xcode Command Line Tools, a matching
 macOS SDK, and the upstream XNU dependencies/headers. Then:
 
-~~~bash
+~~~
 cd debxnu
 ./scripts/fetch-xnu.sh
 ./scripts/fetch-availabilityversions.sh
@@ -144,7 +144,7 @@ A successful kernel compile is **not** equivalent to a bootable standalone OS.
 
 ## Make targets
 
-~~~bash
+~~~
 make help
 make check-host
 make tools-debian       # requires sudo
@@ -178,8 +178,10 @@ low stack and ABI sentinel, gets the final UEFI memory map, calls
 compatibility segment into legacy protected mode with paging off. The dummy
 entry checks `CR0.PE`, `CR0.PG`, `EFER.LMA`, `EFER.LME`, interrupt state,
 flat selectors and the `EAX` sentinel pointer. The QEMU debugcon log is
-retained under `build/logs/uefi-transition-probe/`. When its CI test passes,
-this validates that mode transition under the OVMF/QEMU configuration; it is
+retained under `build/logs/uefi-transition-probe/`. CI run
+[49104953631](https://github.com/HacksYT23-2/DebXNU/actions/runs/49104953631)
+passed and recorded the expected `DEBXNU_UEFI_LONGMODE_EXIT_PASS` marker.
+This validates the mode transition under that OVMF/QEMU configuration; it is
 **not** an XNU loader, does not construct complete XNU `boot_args` or a device
 tree, and does not execute XNU. The transition probe has no return to firmware
 after `ExitBootServices` and must only be run in the emulator.
