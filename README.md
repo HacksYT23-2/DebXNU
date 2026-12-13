@@ -150,7 +150,10 @@ make inspect-hardware
 
 `make build-rootfs` creates a data-only Debian package and an unpacked root
 filesystem skeleton under `build/`. It establishes the target layout but is
-not a bootable Debian installation or a complete Debxnu userspace; see
+not a bootable Debian installation or a complete Debxnu userspace. When
+rebuilding, the previous `build/rootfs` tree is preserved under
+`build/.rootfs-backup.*/rootfs` instead of being silently deleted; inspect and
+remove backups manually after confirming they are no longer needed. See
 [`docs/ROOTFS.md`](docs/ROOTFS.md).
 
 The UEFI target currently builds a diagnostic and image-validation prototype,

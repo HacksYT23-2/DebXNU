@@ -20,7 +20,10 @@ contain executable programs, init, libc, device drivers, or an XNU kernel. It
 cannot boot by itself and is not an installation ISO. Build output stays under
 the ignored `build/` directory. The script does not partition or write directly
 to block devices, does not mount filesystems, and refuses to replace mounted
-rootfs output paths.
+rootfs output paths. If `build/rootfs` already exists, it is moved into a unique
+`build/.rootfs-backup.*/rootfs` directory before the new tree is installed. The
+old tree is restored automatically if the new tree cannot be moved into place;
+backups are intentionally retained for manual inspection and cleanup.
 
 ## Root layout
 
