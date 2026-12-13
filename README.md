@@ -69,6 +69,7 @@ debxnu/
 │   ├── build-xnu-macos.sh
 │   ├── build-uefi.sh
 │   ├── build-rootfs.sh
+│   ├── test-macho-inspector.sh
 │   ├── test-uefi-qemu.sh
 │   └── inspect-hardware.sh
 ├── boot/
@@ -85,6 +86,7 @@ debxnu/
 │       └── debxnu-base-files.control
 └── tools/
     ├── README.md
+    ├── inspect-macho.py
     └── make-test-macho.py
 ```
 
@@ -139,21 +141,34 @@ make tools-debian       # requires sudo
 make fetch-xnu
 make build-xnu          # macOS + SDK only
 make build-uefi         # Ubuntu/Debian + GNU-EFI
-make test-uefi          # QEMU/OVMF, temporary FAT image only
+make test-macho         # host-side Mach-O validation tests
+make test-uefi          # QEMU/OVMF, temporary FAT image; logs retained
+make inspect-kernel XNU_KERNEL=/path/to/kernel.development
 make build-rootfs       # Debian-format filesystem skeleton; dpkg-deb required
 make inspect-hardware
 ```
 
 `make build-rootfs` creates a data-only Debian package and an unpacked root
 filesystem skeleton under `build/`. It establishes the target layout but is
-not a bootable Debian installation or a complete Debxnu userspace; see
+not a bootable Debian installation or a complete Debxnu userspace. When
+rebuilding, the previous `build/rootfs` tree is preserved under
+`build/.rootfs-backup.*/rootfs` instead of being silently deleted; inspect and
+remove backups manually after confirming they are no longer needed. See
 [`docs/ROOTFS.md`](docs/ROOTFS.md).
 
 The UEFI target currently builds a diagnostic and image-validation prototype,
 not an XNU loader. It checks firmware graphics and memory-map services, verifies
-the pinned `boot_args` ABI, and validates a kernel file's Mach-O headers before
-exiting without handoff. The loader build can be developed on Ubuntu, but an
-upstream XNU kernel build still requires the macOS SDK/toolchain described above.
+the pinned `boot_args` ABI, and validates x86_64 Mach-O load-command, segment/section table, and
+`LC_UNIXTHREAD` entry-point bounds before exiting without handoff. `make test-macho` exercises the host-side
+validator against valid and malformed fixtures. `make inspect-kernel
+XNU_KERNEL=/path/to/kernel.development` inspects a real kernel artifact and
+verifies its entry point is located in file-backed segment data without
+executing it. To have the QEMU diagnostic inspect a real artifact, run
+`XNU_KERNEL=/path/to/kernel.development QEMU_MEMORY=8G make test-uefi`; the
+QEMU test logs (serial output and QEMU CPU/guest-error diagnostics) are retained
+in `build/logs/uefi-test/`. The local QEMU test defaults to 8 GiB RAM; set
+`QEMU_MEMORY=512M` to use less. These tests do not execute XNU. The loader build can be developed on Ubuntu, but an upstream XNU
+kernel build still requires the macOS SDK/toolchain described above.
 The GitHub Actions workflow can run the XNU build on an Intel macOS runner and
 publish its kernel output as a downloadable Actions artifact; it does not make
 the kernel bootable.

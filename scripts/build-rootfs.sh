@@ -82,9 +82,30 @@ if [[ -e "$ROOTFS_DIR" ]]; then
 		fi
 	done < <(find "$ROOTFS_DIR" -type d -print0)
 fi
-rm -rf -- "$ROOTFS_DIR"
-mv -- "$ROOTFS_TMP" "$ROOTFS_DIR"
+BACKUP_DIR=""
+if [[ -e "$ROOTFS_DIR" ]]; then
+	BACKUP_DIR="$(mktemp -d "$BUILD_DIR/.rootfs-backup.XXXXXX")"
+	if ! mv -- "$ROOTFS_DIR" "$BACKUP_DIR/rootfs"; then
+		rmdir -- "$BACKUP_DIR"
+		echo "Could not preserve the previous rootfs output; refusing to replace it." >&2
+		exit 1
+	fi
+fi
+
+if ! mv -- "$ROOTFS_TMP" "$ROOTFS_DIR"; then
+	if [[ -n "$BACKUP_DIR" && -d "$BACKUP_DIR/rootfs" && ! -e "$ROOTFS_DIR" ]]; then
+		mv -- "$BACKUP_DIR/rootfs" "$ROOTFS_DIR" || {
+			echo "ERROR: new rootfs install failed and automatic restore failed; old rootfs is preserved at $BACKUP_DIR/rootfs" >&2
+			exit 1
+		}
+	fi
+	echo "Could not install the new rootfs output." >&2
+	exit 1
+fi
 
 echo "Built Debian-format data package: $OUTPUT_DEB"
 echo "Staged root filesystem skeleton: $ROOTFS_DIR"
+if [[ -n "$BACKUP_DIR" ]]; then
+	echo "Preserved previous rootfs output at: $BACKUP_DIR/rootfs"
+fi
 echo "This skeleton has no init, libc, shell, or executable userspace."

@@ -3,18 +3,22 @@ name: UEFI build and QEMU test
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'safety/**']
     paths:
       - .github/workflows/uefi-build.yml
       - Makefile
       - boot/**
       - config/build.env.example
-      - docs/ROOTFS.md
+      - README.md
+      - PROJECT_STATUS.txt
+      - docs/**
       - scripts/build-uefi.sh
       - scripts/build-rootfs.sh
       - scripts/fetch-xnu.sh
       - scripts/test-uefi-qemu.sh
       - tools/make-test-macho.py
+      - tools/inspect-macho.py
+      - scripts/test-macho-inspector.sh
       - userspace/**
 
 permissions:
@@ -37,7 +41,13 @@ jobs:
         run: make fetch-xnu
 
       - name: Build Debxnu root filesystem skeleton
-        run: make build-rootfs
+        run: |
+          mkdir -p build/rootfs
+          printf 'preserve-this-file\n' > build/rootfs/.local-preservation-check
+          make build-rootfs
+          backup="$(find build -maxdepth 1 -type d -name '.rootfs-backup.*' -print -quit)"
+          test -n "$backup"
+          test "$(cat "$backup/rootfs/.local-preservation-check")" = "preserve-this-file"
 
       - name: Verify Debian package and staged layout
         run: |
@@ -51,8 +61,19 @@ jobs:
       - name: Build UEFI application
         run: make build-uefi
 
-      - name: Boot test under QEMU/OVMF
-        run: make test-uefi
+      - name: Test host-side Mach-O validator
+        run: make test-macho
+
+      - name: Boot diagnostic under QEMU/OVMF
+        run: QEMU_MEMORY=512M make test-uefi
+
+      - name: Upload UEFI diagnostic logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: debxnu-uefi-test-logs
+          path: build/logs/uefi-test/*.log
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Upload UEFI application
         uses: actions/upload-artifact@v4
