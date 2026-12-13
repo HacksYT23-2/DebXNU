@@ -41,7 +41,13 @@ jobs:
         run: make fetch-xnu
 
       - name: Build Debxnu root filesystem skeleton
-        run: make build-rootfs
+        run: |
+          mkdir -p build/rootfs
+          printf 'preserve-this-file\\n' > build/rootfs/.local-preservation-check
+          make build-rootfs
+          backup="$(find build -maxdepth 1 -type d -name '.rootfs-backup.*' -print -quit)"
+          test -n "$backup"
+          test "$(cat "$backup/rootfs/.local-preservation-check")" = "preserve-this-file"
 
       - name: Verify Debian package and staged layout
         run: |
