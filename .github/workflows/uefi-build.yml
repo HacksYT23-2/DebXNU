@@ -43,7 +43,7 @@ jobs:
       - name: Build Debxnu root filesystem skeleton
         run: |
           mkdir -p build/rootfs
-          printf 'preserve-this-file\\n' > build/rootfs/.local-preservation-check
+          printf 'preserve-this-file\n' > build/rootfs/.local-preservation-check
           make build-rootfs
           backup="$(find build -maxdepth 1 -type d -name '.rootfs-backup.*' -print -quit)"
           test -n "$backup"
