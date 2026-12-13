@@ -15,11 +15,11 @@ XNU (Mach + BSD) kernel with a Debian-derived userland and package ecosystem.
 
 - CPU: x86_64 / Intel 64
 - Firmware target: UEFI
-- Kernel: Apple's open-source XNU, `X86_64` architecture
+- Kernel: Apple's open-source XNU, X86_64 architecture
 - Intended userland: Debian-derived, but **not Linux binaries unchanged**
-- Package format goal: `.deb` metadata and dpkg-compatible package workflows,
+- Package format goal: .deb metadata and dpkg-compatible package workflows,
   after a Darwin-compatible ABI/runtime exists
-- Initial hardware target: physical x86_64 machines; development should begin
+- Initial hardware target: physical x86_64 PCs; development should begin
   with a spare disk and recovery media, never the host's primary disk.
 
 ## Reality check: XNU is not a drop-in Linux kernel
@@ -32,13 +32,13 @@ alternative, libc/system libraries, device management, init, and drivers)
 before a meaningful Debian package ecosystem can work.
 
 The public XNU source README documents x86_64 builds using the XNU make system
-and a macOS SDK. The upstream source is fetched separately by `scripts/fetch-xnu.sh`.
-The build script intentionally refuses to pretend that a generic Debian host
-can build XNU with a random Linux SDK.
+and a macOS SDK. The upstream source is fetched separately by
+scripts/fetch-xnu.sh. The build script intentionally refuses to pretend
+that a generic Debian host can build XNU with a random Linux SDK.
 
 ## Repository layout
 
-```text
+~~~text
 debxnu/
 ├── README.md
 ├── Makefile
@@ -70,10 +70,14 @@ debxnu/
 │   ├── build-uefi.sh
 │   ├── build-rootfs.sh
 │   ├── test-macho-inspector.sh
+│   ├── test-xnu-entry-contract.sh
 │   ├── test-uefi-qemu.sh
 │   └── inspect-hardware.sh
 ├── boot/
 │   ├── README.md
+│   ├── probes/
+│   │   ├── xnu-entry-contract.S
+│   │   └── xnu-entry-contract.ld
 │   └── uefi/main.c
 ├── kernel/
 │   └── README.md
@@ -88,53 +92,53 @@ debxnu/
     ├── README.md
     ├── inspect-macho.py
     └── make-test-macho.py
-```
+~~~
 
 ## Quick start on Debian
 
-```bash
+~~~bash
 cd debxnu
 ./scripts/host-check.sh
 sudo ./scripts/install-debian-tools.sh
 make fetch-xnu fetch-availabilityversions
 make fetch-libdispatch
-```
+~~~
 
 After pushing to GitHub, separate workflows build and test the UEFI application
 on Ubuntu and build XNU on an Intel macOS runner. They upload outputs as
 temporary Actions artifacts. You can also start either workflow manually from
 the repository's Actions page.
 
-This installs common *project* tools and downloads the pinned upstream XNU,
-availability helper, and `libdispatch` sources into `third_party/`. It does
-**not** build or boot XNU.
+This installs common project tools and downloads the pinned upstream XNU,
+availability helper, and libdispatch sources into third_party/. It does
+not build or boot XNU.
 
 ## Building XNU (supported macOS build host)
 
 Use an Intel Mac or a macOS build host with Xcode Command Line Tools, a matching
 macOS SDK, and the upstream XNU dependencies/headers. Then:
 
-```bash
+~~~bash
 cd debxnu
 ./scripts/fetch-xnu.sh
 ./scripts/fetch-availabilityversions.sh
 ./scripts/fetch-libdispatch.sh
 SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" ./scripts/build-xnu-macos.sh
-```
+~~~
 
-The build script prepares the matching XNU headers and `libfirehose_kernel`
+The build script prepares the matching XNU headers and libfirehose_kernel
 dependency in the selected SDK and restores the missing public TrustCache
 headers, then invokes the upstream build for
-`ARCH_CONFIGS=X86_64` and `KERNEL_CONFIGS=DEVELOPMENT`. Staging into a
+ARCH_CONFIGS=X86_64 and KERNEL_CONFIGS=DEVELOPMENT. Staging into a
 system-owned Xcode SDK may prompt for your macOS password. Upstream dependencies
 can vary by XNU revision; consult the exact upstream README and release-specific
 dependency guidance. It disables warning-as-error by default for this older XNU
-revision with Xcode 16.4; set `BUILD_WERROR=1` to restore strict handling.
-A successful kernel compile is **not** equivalent to a bootable standalone OS.
+revision with Xcode 16.4; set BUILD_WERROR=1 to restore strict handling.
+A successful kernel compile is not equivalent to a bootable standalone OS.
 
 ## Make targets
 
-```bash
+~~~bash
 make help
 make check-host
 make tools-debian       # requires sudo
@@ -142,40 +146,51 @@ make fetch-xnu
 make build-xnu          # macOS + SDK only
 make build-uefi         # Ubuntu/Debian + GNU-EFI
 make test-macho         # host-side Mach-O validation tests
+make test-xnu-entry     # QEMU: XNU 32-bit entry-contract probe
 make test-uefi          # QEMU/OVMF, temporary FAT image; logs retained
 make inspect-kernel XNU_KERNEL=/path/to/kernel.development
-make build-rootfs       # Debian-format filesystem skeleton; dpkg-deb required
+make build-rootfs       # Debian-format filesystem skeleton
 make inspect-hardware
-```
+~~~
 
-`make build-rootfs` creates a data-only Debian package and an unpacked root
-filesystem skeleton under `build/`. It establishes the target layout but is
+make test-xnu-entry boots a small 32-bit Multiboot test image in QEMU and
+checks the XNU pstart entry preconditions: protected mode on, paging and
+long mode inactive, interrupts disabled, flat 32-bit ring-0 segments, and
+EAX pointing to a low-memory revision-0/version-2 boot_args sentinel.
+It tests the CPU/ABI contract in isolation. It is not an EFI transition
+trampoline, does not build complete XNU boot arguments, and does not enter the
+XNU kernel. QEMU logs are retained under
+build/logs/xnu-entry-contract/.
+
+make build-rootfs creates a data-only Debian package and an unpacked root
+filesystem skeleton under build/. It establishes the target layout but is
 not a bootable Debian installation or a complete Debxnu userspace. When
-rebuilding, the previous `build/rootfs` tree is preserved under
-`build/.rootfs-backup.*/rootfs` instead of being silently deleted; inspect and
+rebuilding, the previous build/rootfs tree is preserved under
+build/.rootfs-backup.*/rootfs instead of being silently deleted; inspect and
 remove backups manually after confirming they are no longer needed. See
-[`docs/ROOTFS.md`](docs/ROOTFS.md).
+docs/ROOTFS.md.
 
 The UEFI target currently builds a diagnostic and image-validation prototype,
 not an XNU loader. It checks firmware graphics and memory-map services, verifies
-the pinned `boot_args` ABI, and validates x86_64 Mach-O load-command, segment/section table, and
-`LC_UNIXTHREAD` entry-point bounds before exiting without handoff. `make test-macho` exercises the host-side
-validator against valid and malformed fixtures. `make inspect-kernel
-XNU_KERNEL=/path/to/kernel.development` inspects a real kernel artifact and
+the pinned boot_args ABI, and validates x86_64 Mach-O load-command,
+segment/section table, and LC_UNIXTHREAD entry-point bounds before exiting
+without handoff. make test-macho exercises the host-side validator against
+valid and malformed fixtures. make inspect-kernel
+XNU_KERNEL=/path/to/kernel.development inspects a real kernel artifact and
 verifies its entry point is located in file-backed segment data without
 executing it. To have the QEMU diagnostic inspect a real artifact, run
-`XNU_KERNEL=/path/to/kernel.development QEMU_MEMORY=8G make test-uefi`; the
+XNU_KERNEL=/path/to/kernel.development QEMU_MEMORY=8G make test-uefi; the
 QEMU test logs (serial output and QEMU CPU/guest-error diagnostics) are retained
-in `build/logs/uefi-test/`. The local QEMU test defaults to 8 GiB RAM; set
-`QEMU_MEMORY=512M` to use less. These tests do not execute XNU. The loader build can be developed on Ubuntu, but an upstream XNU
-kernel build still requires the macOS SDK/toolchain described above.
-The GitHub Actions workflow can run the XNU build on an Intel macOS runner and
-publish its kernel output as a downloadable Actions artifact; it does not make
-the kernel bootable.
+in build/logs/uefi-test/. The local QEMU test defaults to 8 GiB RAM; set
+QEMU_MEMORY=512M to use less. These tests do not execute XNU. The loader build
+can be developed on Ubuntu, but an upstream XNU kernel build still requires
+the macOS SDK/toolchain described above. The GitHub Actions workflow can run
+the XNU build on an Intel macOS runner and publish its kernel output as a
+downloadable Actions artifact; it does not make the kernel bootable.
 
 ## Upstream
 
 - XNU: https://github.com/apple-oss-distributions/xnu
 - XNU build instructions: https://github.com/apple-oss-distributions/xnu/blob/main/README.md
 
-See `docs/BOOT_CHAIN.md` before attempting any physical boot work.
+See docs/BOOT_CHAIN.md before attempting any physical boot work.

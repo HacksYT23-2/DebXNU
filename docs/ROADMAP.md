@@ -10,15 +10,16 @@
 - [x] Build and verify the UEFI diagnostic application in QEMU/OVMF
 - [x] Add host-side Mach-O structural validation and malformed-image tests
 - [x] Validate the pinned XNU x86_64 thread-state entry point lies in a file-backed segment
+- [x] Add a QEMU protected-mode entry-contract probe for the XNU pstart preconditions
 - [ ] Validate the actual pinned XNU kernel artifact in the diagnostic loader
 
 ## Phase 1 — platform bring-up
-- [x] Validate XNU `boot_args` ABI and parse a Mach-O fixture in the UEFI app
+- [x] Validate XNU boot_args ABI and parse a Mach-O fixture in the UEFI app
 - [x] Harden Mach-O load-command and segment bounds validation
 - [ ] Complete real-kernel image/collection requirements analysis
 - [ ] Choose target PC motherboard/firmware and inventory CPU, chipset, storage, GPU, NIC
 - [ ] Map XNU platform assumptions to the chosen PC
-- [ ] Design a UEFI loader and kernel handoff
+- [ ] Design and test the actual 64-bit UEFI-to-32-bit protected-mode trampoline
 - [ ] Serial console and panic diagnostics
 - [ ] Boot XNU in a controlled test environment
 

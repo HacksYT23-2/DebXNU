@@ -1,29 +1,45 @@
 # Boot subsystem
 
-`uefi/main.c` is a UEFI diagnostic application, not yet an XNU loader. It
+uefi/main.c is a UEFI diagnostic application, not yet an XNU loader. It
 reports GOP and memory-map availability, compile-time checks the pinned XNU
-x86 `boot_args` ABI, and validates an optional
-`EFI/DEBXNU/kernel.development` Mach-O file. Validation includes load-command
+x86 boot_args ABI, and validates an optional
+EFI/DEBXNU/kernel.development Mach-O file. Validation includes load-command
 bounds, segment file/virtual ranges, section-table sizing, and the x86_64
-`LC_UNIXTHREAD` entry point (including verifying that RIP is in a file-backed
+LC_UNIXTHREAD entry point (including verifying that RIP is in a file-backed
 segment). The app then returns to firmware without transferring control to
 XNU.
 
-Build it with `make build-uefi` on Ubuntu/Debian after installing GNU-EFI and a
-C toolchain. Fetch the pinned XNU source first because the build checks its
-`boot_args` definition. Output is written to `build/uefi/BOOTX64.EFI`.
+## XNU entry-contract probe
 
-Run `make test-macho` for host-side valid/malformed parser fixtures. Run
-`make test-uefi` for the UEFI diagnostic under QEMU/OVMF. The QEMU test creates
+Run make test-xnu-entry to build and run the standalone assembly probe in
+QEMU. QEMU's Multiboot v1 test loader supplies a 32-bit protected-mode
+environment; the probe checks CR0.PE=1, CR0.PG=0, EFER.LMA=0, EFLAGS.IF=0,
+flat 32-bit ring-0 code/data descriptors, and a low-memory EAX pointer to a
+revision-0/version-2 boot_args sentinel.
+
+This is an isolated CPU/ABI contract test. It does not model the actual
+64-bit UEFI-to-32-bit transition, construct a complete XNU boot structure,
+load XNU segments, or execute the XNU kernel. It is not a GRUB configuration
+for XNU and must not be used as an XNU boot path. The test exists to catch
+assumptions about the entry state before an EFI transition is attempted.
+
+Build the EFI diagnostic with make build-uefi on Ubuntu/Debian after
+installing GNU-EFI and a C toolchain. Fetch the pinned XNU source first because
+the build checks its boot_args definition. Output is written to
+build/uefi/BOOTX64.EFI.
+
+Run make test-macho for host-side valid/malformed parser fixtures. Run
+make test-uefi for the UEFI diagnostic under QEMU/OVMF. The QEMU test creates
 a temporary FAT-backed disk and removes it afterward. Serial output and QEMU
-CPU/guest-error diagnostics are retained under `build/logs/uefi-test/`.
-By default the VM is assigned 8 GiB; set `QEMU_MEMORY=512M` to use less RAM.
+CPU/guest-error diagnostics are retained under build/logs/uefi-test/.
+By default the VM is assigned 8 GiB; set QEMU_MEMORY=512M to use less.
 To inspect a real XNU artifact during the diagnostic test, set
-`XNU_KERNEL=/path/to/kernel.development`.
+XNU_KERNEL=/path/to/kernel.development.
 
-The test does not execute XNU and does not prove the OS can boot. Do not treat
-this directory as a complete EFI System Partition or try to boot the XNU kernel
-directly with GRUB. Kernel image/collection handling, the supported x86 XNU
-boot protocol, boot arguments, device tree/platform data, required extensions,
-and a compatible root filesystem still need implementation and testing.
-The current UEFI application never writes to storage.
+The UEFI diagnostic does not execute XNU and does not prove the OS can boot.
+Do not treat this directory as a complete EFI System Partition or try to boot
+the XNU kernel directly with GRUB. Kernel image/collection handling, the
+supported x86 XNU boot protocol, boot arguments, device tree/platform data,
+required extensions, and a compatible root filesystem still need
+implementation and testing. The current UEFI application never writes to
+storage.
