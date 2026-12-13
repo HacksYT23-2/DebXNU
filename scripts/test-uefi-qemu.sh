@@ -55,6 +55,7 @@ run_qemu() {
         -drive "if=pflash,format=raw,file=$TMP/OVMF_VARS.fd" \
         -drive "format=raw,file=fat:rw:$ESP" \
         -serial stdio -display none -no-reboot -no-shutdown \
+        -d guest_errors,cpu_reset -D "$debug_log" \
         >"$log_file" 2>&1
     local qemu_status=$?
     set -e

@@ -86,6 +86,7 @@ debxnu/
 │       └── debxnu-base-files.control
 └── tools/
     ├── README.md
+    ├── inspect-macho.py
     └── make-test-macho.py
 ```
 
