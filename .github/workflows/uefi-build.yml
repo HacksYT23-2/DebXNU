@@ -3,13 +3,15 @@ name: UEFI build and QEMU test
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'safety/**']
     paths:
       - .github/workflows/uefi-build.yml
       - Makefile
       - boot/**
       - config/build.env.example
-      - docs/ROOTFS.md
+      - README.md
+      - PROJECT_STATUS.txt
+      - docs/**
       - scripts/build-uefi.sh
       - scripts/build-rootfs.sh
       - scripts/fetch-xnu.sh
@@ -58,6 +60,14 @@ jobs:
 
       - name: Boot diagnostic under QEMU/OVMF
         run: make test-uefi
+
+      - name: Upload UEFI diagnostic logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: debxnu-uefi-test-logs
+          path: build/logs/uefi-test/*.log
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Upload UEFI application
         uses: actions/upload-artifact@v4
