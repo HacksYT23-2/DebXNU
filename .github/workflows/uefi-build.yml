@@ -15,6 +15,8 @@ on:
       - scripts/fetch-xnu.sh
       - scripts/test-uefi-qemu.sh
       - tools/make-test-macho.py
+      - tools/inspect-macho.py
+      - scripts/test-macho-inspector.sh
       - userspace/**
 
 permissions:
@@ -51,7 +53,10 @@ jobs:
       - name: Build UEFI application
         run: make build-uefi
 
-      - name: Boot test under QEMU/OVMF
+      - name: Test host-side Mach-O validator
+        run: make test-macho
+
+      - name: Boot diagnostic under QEMU/OVMF
         run: make test-uefi
 
       - name: Upload UEFI application

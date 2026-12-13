@@ -139,7 +139,9 @@ make tools-debian       # requires sudo
 make fetch-xnu
 make build-xnu          # macOS + SDK only
 make build-uefi         # Ubuntu/Debian + GNU-EFI
-make test-uefi          # QEMU/OVMF, temporary FAT image only
+make test-macho         # host-side Mach-O validation tests
+make test-uefi          # QEMU/OVMF, temporary FAT image; logs retained
+make inspect-kernel XNU_KERNEL=/path/to/kernel.development
 make build-rootfs       # Debian-format filesystem skeleton; dpkg-deb required
 make inspect-hardware
 ```
@@ -151,9 +153,15 @@ not a bootable Debian installation or a complete Debxnu userspace; see
 
 The UEFI target currently builds a diagnostic and image-validation prototype,
 not an XNU loader. It checks firmware graphics and memory-map services, verifies
-the pinned `boot_args` ABI, and validates a kernel file's Mach-O headers before
-exiting without handoff. The loader build can be developed on Ubuntu, but an
-upstream XNU kernel build still requires the macOS SDK/toolchain described above.
+the pinned `boot_args` ABI, and validates x86_64 Mach-O load-command and segment
+bounds before exiting without handoff. `make test-macho` exercises the host-side
+validator against valid and malformed fixtures. `make inspect-kernel
+XNU_KERNEL=/path/to/kernel.development` inspects a real kernel artifact without
+executing it. To have the QEMU diagnostic inspect a real artifact, run
+`XNU_KERNEL=/path/to/kernel.development QEMU_MEMORY=8G make test-uefi`; the
+QEMU test logs are retained in `build/logs/uefi-test/`. These tests do not
+execute XNU. The loader build can be developed on Ubuntu, but an upstream XNU
+kernel build still requires the macOS SDK/toolchain described above.
 The GitHub Actions workflow can run the XNU build on an Intel macOS runner and
 publish its kernel output as a downloadable Actions artifact; it does not make
 the kernel bootable.

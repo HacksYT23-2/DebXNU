@@ -8,9 +8,13 @@
 - [x] Add a GitHub macOS workflow for the pinned XNU build
 - [ ] Validate an XNU DEVELOPMENT build on macOS
 - [x] Build and verify the UEFI diagnostic application in QEMU/OVMF
+- [x] Add host-side Mach-O structural validation and malformed-image tests
+- [ ] Validate the actual pinned XNU kernel artifact in the diagnostic loader
 
 ## Phase 1 — platform bring-up
 - [x] Validate XNU `boot_args` ABI and parse a Mach-O fixture in the UEFI app
+- [x] Harden Mach-O load-command and segment bounds validation
+- [ ] Complete real-kernel image/collection requirements analysis
 - [ ] Choose target PC motherboard/firmware and inventory CPU, chipset, storage, GPU, NIC
 - [ ] Map XNU platform assumptions to the chosen PC
 - [ ] Design a UEFI loader and kernel handoff

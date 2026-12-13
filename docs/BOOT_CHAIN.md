@@ -14,6 +14,8 @@ chain, root filesystem, userspace, drivers, or installer.
 - Select and document a specific XNU source revision and platform configuration.
 - Determine the supported x86_64 boot protocol and required boot structures.
 - [x] Check the pinned x86 `boot_args` ABI and parse an x86_64 Mach-O fixture.
+- [x] Validate Mach-O segment size, section-table, address-range, and file-range bounds.
+- [ ] Inspect a real pinned XNU artifact and record its complete image/collection requirements.
 - Implement/adapt a UEFI loader that can load the appropriate XNU kernel image,
   device tree/platform data, boot arguments, and required extensions.
 - Build a compatible kernel collection/cache and platform driver set.

@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-.PHONY: help check-host tools-debian fetch-xnu fetch-availabilityversions fetch-libdispatch prepare-xnu-deps build-xnu build-uefi test-uefi build-rootfs inspect-hardware
+.PHONY: help check-host tools-debian fetch-xnu fetch-availabilityversions fetch-libdispatch prepare-xnu-deps build-xnu build-uefi test-macho test-uefi inspect-kernel build-rootfs inspect-hardware
 
 help:
 	@echo "Debxnu development targets:"
@@ -11,7 +11,9 @@ help:
 	@echo "  make prepare-xnu-deps  Build and stage XNU SDK dependencies (macOS + Xcode)"
 	@echo "  make build-xnu         Build XNU x86_64 (macOS + SDK only)"
 	@echo "  make build-uefi        Build the UEFI diagnostic loader (GNU-EFI)"
+	@echo "  make test-macho        Test the host-side Mach-O validator with valid and malformed fixtures"
 	@echo "  make test-uefi         Run it in QEMU/OVMF using a temporary FAT image"
+	@echo "  make inspect-kernel XNU_KERNEL=<path>  Inspect a real XNU Mach-O artifact"
 	@echo "  make build-rootfs      Build the Debian-format Debxnu base-files skeleton"
 	@echo "  make inspect-hardware  Print x86_64 hardware inventory"
 
@@ -39,8 +41,15 @@ build-xnu:
 build-uefi:
 	./scripts/build-uefi.sh
 
+test-macho:
+	./scripts/test-macho-inspector.sh
+
 test-uefi:
 	./scripts/test-uefi-qemu.sh
+
+inspect-kernel:
+	@test -n "$(XNU_KERNEL)" || { echo "Usage: make inspect-kernel XNU_KERNEL=/path/to/kernel.development" >&2; exit 2; }
+	python3 tools/inspect-macho.py "$(XNU_KERNEL)"
 
 build-rootfs:
 	./scripts/build-rootfs.sh

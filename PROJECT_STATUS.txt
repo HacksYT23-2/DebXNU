@@ -1,5 +1,6 @@
 Debxnu 0.0.1-dev
 Target: x86_64 UEFI physical PCs
 Kernel: upstream Apple XNU (actual Mach + BSD)
-Status: UEFI diagnostic/Mach-O validation prototype builds and runs in QEMU/OVMF; Debian-format base-files package stages a non-bootable rootfs skeleton; NOT an XNU loader or bootable
-Next: run the macOS XNU workflow; implement kernel loading and XNU handoff, then Darwin-native init/libc/shell.
+Status: UEFI diagnostic/Mach-O validation prototype builds and runs in QEMU/OVMF; host-side and firmware validators check Mach-O command/segment bounds; Debian-format base-files package stages a non-bootable rootfs skeleton; NOT an XNU loader or bootable OS.
+Validation: make test-macho; make test-uefi; real-kernel inspection via make inspect-kernel XNU_KERNEL=/path/to/kernel.development.
+Next: validate the pinned XNU artifact and determine its complete kernel/kernel-collection and x86 boot handoff requirements; only then implement loading/handoff. Darwin-native init/libc/shell remain future work.

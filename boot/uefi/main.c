@@ -25,6 +25,14 @@ struct debxnu_segment_command_64 {
 	UINT32 nsects, flags;
 };
 
+struct debxnu_section_64 {
+	CHAR8 sectname[16], segname[16];
+	UINT64 addr, size;
+	UINT32 offset, align, reloff, nreloc, flags, reserved1, reserved2, reserved3;
+};
+
+#define DEBXNU_UINT64_MAX ((UINT64)~0ULL)
+
 _Static_assert(sizeof(struct debxnu_mach_header_64) == 32, "Mach-O 64 header layout changed");
 _Static_assert(sizeof(struct debxnu_segment_command_64) == 72, "Mach-O 64 segment layout changed");
 
@@ -33,6 +41,12 @@ _Static_assert(kBootArgsRevision == 0, "unexpected XNU x86 boot_args revision");
 _Static_assert(kBootArgsVersion == 2, "unexpected XNU x86 boot_args version");
 
 static EFI_SERIAL_IO_PROTOCOL *serial_io;
+
+static int
+file_range_is_valid(UINT64 offset, UINT64 length, UINT64 file_size)
+{
+	return offset <= file_size && length <= file_size - offset;
+}
 
 static void
 serial_write(const char *message)
@@ -108,7 +122,7 @@ probe_xnu_kernel(EFI_HANDLE image_handle, EFI_SYSTEM_TABLE *system_table)
 	if (EFI_ERROR(status) || header_size != sizeof(header) ||
 	    header.magic != DEBXNU_MH_MAGIC_64 || header.cputype != DEBXNU_CPU_TYPE_X86_64 ||
 	    header.filetype != DEBXNU_MH_EXECUTE || header.ncmds == 0 ||
-	    header.sizeofcmds < (header.ncmds * sizeof(struct debxnu_load_command)) ||
+	    header.ncmds > (header.sizeofcmds / sizeof(struct debxnu_load_command)) ||
 	    header.sizeofcmds > (1024 * 1024) ||
 	    header.sizeofcmds > file_info->FileSize - sizeof(header)) {
 		result = EFI_LOAD_ERROR;
@@ -145,8 +159,12 @@ probe_xnu_kernel(EFI_HANDLE image_handle, EFI_SYSTEM_TABLE *system_table)
 		if (command->cmd == DEBXNU_LC_SEGMENT_64) {
 			struct debxnu_segment_command_64 *segment = (struct debxnu_segment_command_64 *)command;
 			if (command->cmdsize < sizeof(*segment) ||
-			    segment->fileoff > file_info->FileSize ||
-			    segment->filesize > file_info->FileSize - segment->fileoff) {
+			    segment->nsects >
+			    (command->cmdsize - sizeof(*segment)) / sizeof(struct debxnu_section_64) ||
+			    segment->filesize > segment->vmsize ||
+			    segment->vmsize > DEBXNU_UINT64_MAX - segment->vmaddr ||
+			    !file_range_is_valid(segment->fileoff, segment->filesize,
+			        file_info->FileSize)) {
 				result = EFI_LOAD_ERROR;
 				goto done;
 			}
