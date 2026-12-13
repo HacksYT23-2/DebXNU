@@ -59,7 +59,7 @@ jobs:
         run: make test-macho
 
       - name: Boot diagnostic under QEMU/OVMF
-        run: make test-uefi
+        run: QEMU_MEMORY=512M make test-uefi
 
       - name: Upload UEFI diagnostic logs
         uses: actions/upload-artifact@v4

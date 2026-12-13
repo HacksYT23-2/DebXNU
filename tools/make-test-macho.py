@@ -26,6 +26,7 @@ filesize = file_size
 nsects = 0
 cmdsize = segment_size
 entry_rip = vmaddr
+actual_thread_state_count = thread_state_count
 
 if mode == "--invalid-arch":
     cputype = 0x0100000C  # ARM64
@@ -42,6 +43,8 @@ elif mode == "--invalid-cmdsize":
     cmdsize = 64
 elif mode == "--invalid-entry":
     entry_rip = 0xDEADBEEF
+elif mode == "--invalid-thread-state":
+    actual_thread_state_count = thread_state_count - 1
 else:
     if mode != "valid":
         raise SystemExit(f"unknown fixture mode: {mode}")
@@ -60,7 +63,7 @@ segment = struct.pack(
 state = [0] * (thread_state_count // 2)
 state[16] = entry_rip
 thread_command = struct.pack("<IIII", LC_UNIXTHREAD, thread_command_size,
-                             X86_THREAD_STATE64, thread_state_count)
+                             X86_THREAD_STATE64, actual_thread_state_count)
 thread_command += struct.pack("<" + "Q" * len(state), *state)
 
 destination = Path(sys.argv[1])

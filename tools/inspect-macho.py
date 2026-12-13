@@ -72,8 +72,9 @@ def inspect(path: Path) -> tuple[list[dict[str, int | str]], int]:
              _maxprot, _initprot, nsects, _segflags) = SEGMENT_64.unpack_from(data, cursor)
             name = raw_name.split(b"\0", 1)[0].decode("ascii", errors="replace")
             section_capacity = (cmdsize - SEGMENT_64.size) // SECTION_64_SIZE
-            if nsects > section_capacity:
-                raise MachOError(f"segment {name!r} declares {nsects} sections outside its command")
+            section_bytes = cmdsize - SEGMENT_64.size
+            if section_bytes % SECTION_64_SIZE or nsects != section_capacity:
+                raise MachOError(f"segment {name!r} section count/command size is inconsistent")
             if filesize > vmsize:
                 raise MachOError(f"segment {name!r} file size exceeds its virtual size")
             if vmsize > U64_MAX - vmaddr:

@@ -39,6 +39,7 @@ struct debxnu_section_64 {
 
 _Static_assert(sizeof(struct debxnu_mach_header_64) == 32, "Mach-O 64 header layout changed");
 _Static_assert(sizeof(struct debxnu_segment_command_64) == 72, "Mach-O 64 segment layout changed");
+_Static_assert(sizeof(struct debxnu_section_64) == 80, "Mach-O 64 section layout changed");
 
 _Static_assert(sizeof(boot_args) == 4096, "unexpected XNU x86 boot_args ABI size");
 _Static_assert(kBootArgsRevision == 0, "unexpected XNU x86 boot_args revision");
@@ -165,7 +166,7 @@ probe_xnu_kernel(EFI_HANDLE image_handle, EFI_SYSTEM_TABLE *system_table)
 		}
 		if (command->cmd == DEBXNU_LC_UNIXTHREAD) {
 			UINTN thread_cursor = sizeof(struct debxnu_load_command);
-				UINTN command_end = command->cmdsize;
+			UINTN command_end = command->cmdsize;
 			UINT8 *command_bytes = (UINT8 *)command;
 
 			if (command->cmdsize < thread_cursor + 2 * sizeof(UINT32)) {
@@ -206,7 +207,8 @@ probe_xnu_kernel(EFI_HANDLE image_handle, EFI_SYSTEM_TABLE *system_table)
 		if (command->cmd == DEBXNU_LC_SEGMENT_64) {
 			struct debxnu_segment_command_64 *segment = (struct debxnu_segment_command_64 *)command;
 			if (command->cmdsize < sizeof(*segment) ||
-			    segment->nsects >
+			    (command->cmdsize - sizeof(*segment)) % sizeof(struct debxnu_section_64) != 0 ||
+			    segment->nsects !=
 			    (command->cmdsize - sizeof(*segment)) / sizeof(struct debxnu_section_64) ||
 			    segment->filesize > segment->vmsize ||
 			    segment->vmsize > DEBXNU_UINT64_MAX - segment->vmaddr ||

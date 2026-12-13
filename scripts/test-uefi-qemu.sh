@@ -8,7 +8,7 @@ SEA_BIOS_DIR="${SEA_BIOS_DIR:-/usr/share/seabios}"
 OVMF_CODE="${OVMF_CODE:-/usr/share/OVMF/OVMF_CODE_4M.fd}"
 OVMF_VARS="${OVMF_VARS:-/usr/share/OVMF/OVMF_VARS_4M.fd}"
 TIMEOUT_SECONDS="${QEMU_TIMEOUT_SECONDS:-10}"
-QEMU_MEMORY="${QEMU_MEMORY:-512M}"
+QEMU_MEMORY="${QEMU_MEMORY:-8G}"
 QEMU_CPU="${QEMU_CPU:-qemu64}"
 LOG_DIR="${QEMU_LOG_DIR:-$ROOT/build/logs/uefi-test}"
 XNU_KERNEL="${XNU_KERNEL:-}"
@@ -45,6 +45,7 @@ fi
 
 run_qemu() {
     local log_file="$1"
+    local debug_log="${log_file%.log}.qemu.log"
     cp "$OVMF_VARS" "$TMP/OVMF_VARS.fd"
     set +e
     timeout "${TIMEOUT_SECONDS}s" "$QEMU_BIN" \
@@ -58,6 +59,9 @@ run_qemu() {
     local qemu_status=$?
     set -e
     cp "$log_file" "$LOG_DIR/$(basename "$log_file")"
+    if [[ -f "$debug_log" ]]; then
+        cp "$debug_log" "$LOG_DIR/$(basename "$debug_log")"
+    fi
     if [[ "$qemu_status" -ne 0 && "$qemu_status" -ne 124 ]]; then
         cat "$log_file"
         echo "QEMU failed with exit status $qemu_status." >&2
@@ -80,7 +84,7 @@ for expected in \
     fi
 done
 
-for invalid_fixture in --invalid-arch --invalid-segment --invalid-vmsize --invalid-nsects --invalid-vm-overflow --invalid-cmdsize --invalid-entry; do
+for invalid_fixture in --invalid-arch --invalid-segment --invalid-vmsize --invalid-nsects --invalid-vm-overflow --invalid-cmdsize --invalid-entry --invalid-thread-state; do
     python3 "$ROOT/tools/make-test-macho.py" "$ESP/EFI/DEBXNU/kernel.development" "$invalid_fixture"
     run_qemu "$TMP/${invalid_fixture#--}.log"
     if ! grep -Fq "XNU kernel image failed Mach-O validation" "$TMP/${invalid_fixture#--}.log"; then
