@@ -7,6 +7,10 @@
 #define DEBXNU_CPU_TYPE_X86_64 0x01000007U
 #define DEBXNU_MH_EXECUTE 0x2U
 #define DEBXNU_LC_SEGMENT_64 0x19U
+#define DEBXNU_LC_UNIXTHREAD 0x5U
+#define DEBXNU_X86_THREAD_STATE64 4U
+#define DEBXNU_X86_THREAD_STATE64_COUNT 42U
+#define DEBXNU_X86_THREAD_STATE64_RIP_INDEX 16U
 
 struct debxnu_mach_header_64 {
 	UINT32 magic, cputype, cpusubtype, filetype;
@@ -77,6 +81,9 @@ probe_xnu_kernel(EFI_HANDLE image_handle, EFI_SYSTEM_TABLE *system_table)
 	UINTN cursor = 0;
 	UINT32 command_index;
 	UINT32 segment_count = 0;
+	UINT32 entry_count = 0;
+	UINT64 entry_vmaddr = 0;
+	BOOLEAN entry_is_file_backed = FALSE;
 	EFI_STATUS result = EFI_SUCCESS;
 
 	status = uefi_call_wrapper(system_table->BootServices->HandleProtocol, 3,
@@ -156,6 +163,46 @@ probe_xnu_kernel(EFI_HANDLE image_handle, EFI_SYSTEM_TABLE *system_table)
 			result = EFI_LOAD_ERROR;
 			goto done;
 		}
+		if (command->cmd == DEBXNU_LC_UNIXTHREAD) {
+			UINTN thread_cursor = sizeof(struct debxnu_load_command);
+				UINTN command_end = command->cmdsize;
+			UINT8 *command_bytes = (UINT8 *)command;
+
+			if (command->cmdsize < thread_cursor + 2 * sizeof(UINT32)) {
+				result = EFI_LOAD_ERROR;
+				goto done;
+			}
+			while (thread_cursor <= command_end - 2 * sizeof(UINT32)) {
+				UINT32 flavor, count;
+				UINTN state_bytes;
+				UINT8 *state;
+
+				CopyMem(&flavor, command_bytes + thread_cursor, sizeof(flavor));
+				CopyMem(&count, command_bytes + thread_cursor + sizeof(UINT32), sizeof(count));
+				thread_cursor += 2 * sizeof(UINT32);
+				if (count > (command_end - thread_cursor) / sizeof(UINT32)) {
+					result = EFI_LOAD_ERROR;
+					goto done;
+				}
+				state_bytes = (UINTN)count * sizeof(UINT32);
+				state = command_bytes + thread_cursor;
+				if (flavor == DEBXNU_X86_THREAD_STATE64) {
+					if (count < DEBXNU_X86_THREAD_STATE64_COUNT || entry_count != 0) {
+						result = EFI_LOAD_ERROR;
+						goto done;
+					}
+					CopyMem(&entry_vmaddr,
+					    state + DEBXNU_X86_THREAD_STATE64_RIP_INDEX * sizeof(UINT64),
+					    sizeof(entry_vmaddr));
+					entry_count++;
+				}
+				thread_cursor += state_bytes;
+			}
+			if (thread_cursor != command_end) {
+				result = EFI_LOAD_ERROR;
+				goto done;
+			}
+		}
 		if (command->cmd == DEBXNU_LC_SEGMENT_64) {
 			struct debxnu_segment_command_64 *segment = (struct debxnu_segment_command_64 *)command;
 			if (command->cmdsize < sizeof(*segment) ||
@@ -173,11 +220,32 @@ probe_xnu_kernel(EFI_HANDLE image_handle, EFI_SYSTEM_TABLE *system_table)
 		}
 		cursor += command->cmdsize;
 	}
-	if (cursor != header.sizeofcmds || segment_count == 0) {
+	if (cursor != header.sizeofcmds || segment_count == 0 || entry_count != 1 || entry_vmaddr == 0) {
 		result = EFI_LOAD_ERROR;
 		goto done;
 	}
-	serial_write("XNU kernel Mach-O 64 x86_64 header and segments validated\r\n");
+
+	/* The LC_UNIXTHREAD RIP must resolve to bytes supplied by a file-backed segment. */
+	cursor = 0;
+	for (command_index = 0; command_index < header.ncmds; command_index++) {
+		struct debxnu_load_command *command =
+		    (struct debxnu_load_command *)((UINT8 *)commands + cursor);
+		if (command->cmd == DEBXNU_LC_SEGMENT_64) {
+			struct debxnu_segment_command_64 *segment = (struct debxnu_segment_command_64 *)command;
+			if (entry_vmaddr >= segment->vmaddr &&
+			    entry_vmaddr - segment->vmaddr < segment->filesize) {
+				entry_is_file_backed = TRUE;
+				break;
+			}
+		}
+		cursor += command->cmdsize;
+	}
+	if (!entry_is_file_backed) {
+		result = EFI_LOAD_ERROR;
+		goto done;
+	}
+	serial_write("XNU kernel Mach-O 64 x86_64 header, segments, and entry validated\r\n");
+
 
 done:
 	if (commands != NULL)

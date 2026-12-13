@@ -69,7 +69,7 @@ run_qemu "$TMP/valid.log"
 for expected in \
     "Debxnu UEFI loader prototype" \
     "Pinned XNU x86 boot_args ABI verified: revision 0, version 2, 4096 bytes" \
-    "XNU kernel Mach-O 64 x86_64 header and segments validated" \
+    "XNU kernel Mach-O 64 x86_64 header, segments, and entry validated" \
     "GOP: available" \
     "UEFI memory map: read successfully" \
     "Kernel handoff intentionally disabled; no storage writes performed."; do
@@ -80,7 +80,7 @@ for expected in \
     fi
 done
 
-for invalid_fixture in --invalid-arch --invalid-segment --invalid-vmsize --invalid-nsects --invalid-vm-overflow --invalid-cmdsize; do
+for invalid_fixture in --invalid-arch --invalid-segment --invalid-vmsize --invalid-nsects --invalid-vm-overflow --invalid-cmdsize --invalid-entry; do
     python3 "$ROOT/tools/make-test-macho.py" "$ESP/EFI/DEBXNU/kernel.development" "$invalid_fixture"
     run_qemu "$TMP/${invalid_fixture#--}.log"
     if ! grep -Fq "XNU kernel image failed Mach-O validation" "$TMP/${invalid_fixture#--}.log"; then

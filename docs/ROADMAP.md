@@ -9,6 +9,7 @@
 - [ ] Validate an XNU DEVELOPMENT build on macOS
 - [x] Build and verify the UEFI diagnostic application in QEMU/OVMF
 - [x] Add host-side Mach-O structural validation and malformed-image tests
+- [x] Validate the pinned XNU x86_64 thread-state entry point lies in a file-backed segment
 - [ ] Validate the actual pinned XNU kernel artifact in the diagnostic loader
 
 ## Phase 1 — platform bring-up
