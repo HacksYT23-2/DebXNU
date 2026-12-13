@@ -1,25 +1,28 @@
 # Debxnu roadmap
 
-## Phase 0 — source/build foundation (current)
+## Phase 0 — source/build foundation
 - [x] Define x86_64 target and project layout
 - [x] Add host checks and Debian tooling helper
 - [x] Add upstream XNU fetch/build scripts
 - [x] Pin XNU source revision and record its license location
 - [x] Add a GitHub macOS workflow for the pinned XNU build
-- [ ] Validate an XNU DEVELOPMENT build on macOS
+- [x] Validate a pinned XNU DEVELOPMENT build on the macOS CI runner
 - [x] Build and verify the UEFI diagnostic application in QEMU/OVMF
 - [x] Add host-side Mach-O structural validation and malformed-image tests
 - [x] Validate the pinned XNU x86_64 thread-state entry point lies in a file-backed segment
-- [x] Add a QEMU protected-mode entry-contract probe for the XNU pstart preconditions
-- [ ] Validate the actual pinned XNU kernel artifact in the diagnostic loader
+- [x] Add a QEMU protected-mode entry-contract probe for the XNU `pstart` preconditions
 
 ## Phase 1 — platform bring-up
-- [x] Validate XNU boot_args ABI and parse a Mach-O fixture in the UEFI app
+- [x] Validate XNU `boot_args` ABI and parse a Mach-O fixture in the UEFI app
 - [x] Harden Mach-O load-command and segment bounds validation
-- [ ] Complete real-kernel image/collection requirements analysis
+- [x] Inspect the fresh pinned XNU artifact's symbols, entry bytes and candidate low-memory segment layout
+- [ ] Test an isolated UEFI long-mode-to-legacy-protected-mode transition in QEMU/OVMF
+- [ ] Verify complete XNU image/kernel-collection requirements and exact segment relocation/loading rules
 - [ ] Choose target PC motherboard/firmware and inventory CPU, chipset, storage, GPU, NIC
 - [ ] Map XNU platform assumptions to the chosen PC
-- [ ] Design and test the actual 64-bit UEFI-to-32-bit protected-mode trampoline
+- [ ] Design production page tables and memory-map reservations from the final UEFI memory map
+- [ ] Construct complete XNU `boot_args`, memory map and device tree
+- [ ] Implement the actual XNU Mach-O load and entry handoff
 - [ ] Serial console and panic diagnostics
 - [ ] Boot XNU in a controlled test environment
 

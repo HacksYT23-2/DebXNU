@@ -13,9 +13,11 @@ on:
       - PROJECT_STATUS.txt
       - docs/**
       - scripts/build-uefi.sh
+      - scripts/build-uefi-transition-probe.sh
       - scripts/build-rootfs.sh
       - scripts/fetch-xnu.sh
       - scripts/test-uefi-qemu.sh
+      - scripts/test-uefi-transition-probe.sh
       - scripts/test-xnu-entry-contract.sh
       - tools/make-test-macho.py
       - tools/inspect-macho.py
@@ -68,6 +70,9 @@ jobs:
       - name: Test XNU 32-bit protected-mode entry contract in QEMU
         run: make test-xnu-entry
 
+      - name: Test UEFI long-mode to 32-bit protected-mode transition in QEMU/OVMF
+        run: make test-uefi-transition
+
       - name: Boot diagnostic under QEMU/OVMF
         run: QEMU_MEMORY=512M make test-uefi
 
@@ -89,11 +94,28 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Upload UEFI long-mode exit QEMU logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debxnu-uefi-longmode-exit-logs
+          path: build/logs/uefi-transition-probe/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Upload UEFI application
         uses: actions/upload-artifact@v4
         with:
           name: debxnu-uefi-prototype
           path: build/uefi/BOOTX64.EFI
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload UEFI transition probe
+        uses: actions/upload-artifact@v4
+        with:
+          name: debxnu-uefi-transition-probe
+          path: build/uefi-transition-probe/BOOTX64.EFI
           if-no-files-found: error
           retention-days: 7
 
