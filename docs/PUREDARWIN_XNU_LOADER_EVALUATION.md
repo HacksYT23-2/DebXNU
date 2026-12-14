@@ -50,20 +50,31 @@ Pinned-source references:
 
 ## Slide policy
 
-The candidate x86 path defaults to runtime `kslide = 0` and places the
-physical image at `0x00100000`. This agrees with the pinned XNU's unslid
-`KERNEL_BASE_OFFSET = 0x100000` when built with the default static
-`SLIDE=0`.
+The Debxnu integration patch keeps the XNU binary at static build
+`SLIDE=0`, enables the candidate loader's runtime relocation path, and sets
+`boot_args.kslide = 4 * 0x200000 = 0x800000` (8 MiB). The loader therefore
+plans to place the physical image at `0x00900000`. This follows the pinned
+XNU's early VM contract: `vm_kernel_slide` is derived from
+`boot_args.kaddr - 0x00100000` and must equal `boot_args.kslide`. The
+candidate relocates its segment targets and local relocation entries by the
+same runtime slide.
 
-Do not promote the earlier `SLIDE=12` experiment to the default. The
-EFI-memory-map analyzer proved only that a candidate address range fit one
-captured Available descriptor. It did not validate linker output, bootstrap
-addresses, or the relationship among static build slide, physical `kaddr`,
-and runtime `boot_args.kslide`.
+This is intended to avoid the 8–9 MiB ACPI NVS range present in the captured
+UEFI Shell map supplied during bring-up. Before staging the rest of the boot
+state, the patched loader obtains the live UEFI map and accepts the complete
+kernel destination only when every byte is covered by
+`EfiConventionalMemory`, `EfiBootServicesCode`, or
+`EfiBootServicesData`; it also rejects overlap with the fixed boot-info
+block at 40 MiB. The QEMU test requires a serial marker proving this check
+passed before it accepts the kernel-jump marker. If the map does not satisfy
+the check, the loader fails closed rather than copying over reserved memory.
 
-For the first comparison, build and inspect a `SLIDE=0` kernel. Consider
-non-zero static/runtime slides only after a dedicated source-backed test
-proves the address and relocation contract.
+The map preflight is deliberately conservative but is not yet a complete
+reservation protocol: the final map can change before `ExitBootServices`,
+and the later XNU memory-map accounting still needs verification. A pass is
+evidence that the captured preflight map described a reclaimable destination,
+not proof of a usable boot. Do not promote the earlier static `SLIDE=12`
+experiment; its range-fit test did not validate linker/bootstrap semantics.
 
 ## Raw kernel versus kernel collection
 
@@ -98,9 +109,10 @@ separate required task.
 - [x] Compare its x86 boot_args layout with pinned XNU 11417.
 - [x] Verify pinned XNU accepts Version 2 / Revision 1 boot_args and
       `KC_hdrs_vaddr`.
-- [x] Confirm candidate default runtime `kslide=0`; do not assume
-      `SLIDE=12` is safe.
-- [ ] Build candidate loader in Debxnu CI.
+- [x] Add an 8 MiB runtime slide while retaining static XNU `SLIDE=0`.
+- [x] Add a fail-closed UEFI memory-map preflight for the full physical
+      kernel destination and require its serial marker in the QEMU test.
+- [ ] Build the patched candidate loader in Debxnu CI.
 - [ ] Run the candidate with the exact pinned `kernel.development` in QEMU.
 - [ ] Record whether the loader reaches its kernel-jump marker.
 - [ ] Record whether real XNU startup output (banner or panic) is observed.
