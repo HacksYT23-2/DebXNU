@@ -187,8 +187,6 @@ jobs:
         run: bash scripts/fetch-xnu-kext-sources.sh
 
       - name: Build x86 platform and ACPI/APIC bundles as MH_BUNDLE
-        env:
-          SDKROOT: ${{ env.SDKROOT }}
         run: |
           SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" \
             bash scripts/build-xnu-11417-boot-kexts-macos.sh
@@ -288,7 +286,7 @@ jobs:
           name: debxnu-puredarwin-xnu-loader-candidate
           path: build/xnu-loader
 
-      - name: Boot kernel-only MH_FILESET in QEMU/OVMF
+      - name: Boot XNU with source-built platform KEXTs in QEMU/OVMF
         env:
           XNU_COLLECTION: ${{ github.workspace }}/build/kernel-collection/kernel
           QEMU_TIMEOUT_SECONDS: "90"
