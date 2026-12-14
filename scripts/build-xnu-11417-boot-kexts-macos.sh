@@ -74,7 +74,7 @@ PRIVATE_HEADERS="$KERNEL_FW/PrivateHeaders"
 
 for path in \
     "$IOACPI/IOACPIPlatformDevice.cpp" "$IOACPI/IOACPIPlatformExpert.cpp" "$IOACPI/Info-IOACPIFamily.plist" \
-    "$APPLE_APIC/AppleAPIC.cpp" "$APPLE_APIC/Apple8259PIC.cpp" "$APPLE_APIC/Info-AppleAPIC.plist" \
+    "$APPLE_APIC/AppleAPIC.cpp" "$APPLE_APIC/Apple8259PIC.h" "$APPLE_APIC/Info-AppleAPIC.plist" \
     "$GENERIC/AppleI386CPU.cpp" "$GENERIC/AppleI386PlatformExpert.cpp" "$GENERIC/Info.plist" \
     "$PD_APIC/PICShared.h" "$PD_LIBKMOD/c_start.c" "$PD_LIBKMOD/c_stop.c" \
     "$PUBLIC_HEADERS" "$PRIVATE_HEADERS" "$SDKROOT/usr/local/include/kernel"; do
@@ -240,7 +240,6 @@ make_bundle IOACPIFamily com.apple.iokit.IOACPIFamily 1.3.0 \
 
 make_bundle AppleAPIC com.apple.driver.AppleAPIC 1.4 \
     "$APPLE_APIC/Info-AppleAPIC.plist" \
-    "$APPLE_APIC/Apple8259PIC.cpp" \
     "$APPLE_APIC/AppleAPIC.cpp"
 
 make_bundle AppleI386GenericPlatform com.apple.kext.AppleI386GenericPlatform 1.0.0d1 \
