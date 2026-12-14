@@ -10,6 +10,7 @@ on:
       - config/build.env.example
       - scripts/build-xnu-macos.sh
       - scripts/build-puredarwin-xnu-loader.sh
+      - scripts/patch-puredarwin-xnu-loader.py
       - scripts/build-puredarwin-kc-tools.sh
       - scripts/build-kernel-collection.sh
       - scripts/test-puredarwin-xnu-loader-qemu.sh
