@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 EFI_IMAGE="${XNU_LOADER_EFI:-$ROOT/build/xnu-loader/BOOTX64.EFI}"
-XNU_KERNEL="${XNU_KERNEL:-}"
+XNU_COLLECTION="${XNU_COLLECTION:-${XNU_KERNEL:-}}"
 QEMU_BIN="${QEMU_BIN:-qemu-system-x86_64}"
 OVMF_CODE="${OVMF_CODE:-/usr/share/OVMF/OVMF_CODE_4M.fd}"
 OVMF_VARS="${OVMF_VARS:-/usr/share/OVMF/OVMF_VARS_4M.fd}"
@@ -20,8 +20,8 @@ DEBUG_LOG="$LOG_DIR/qemu-debug.log"
     echo "Run: make build-puredarwin-xnu-loader" >&2
     exit 2
 }
-[[ -n "$XNU_KERNEL" && -s "$XNU_KERNEL" ]] || {
-    echo "Set XNU_KERNEL to the pinned kernel.development artifact." >&2
+[[ -n "$XNU_COLLECTION" && -s "$XNU_COLLECTION" ]] || {
+    echo "Set XNU_COLLECTION to the validated kernel-only MH_FILESET artifact." >&2
     exit 2
 }
 for tool in "$QEMU_BIN" timeout python3; do
@@ -37,20 +37,23 @@ for path in "$OVMF_CODE" "$OVMF_VARS"; do
     }
 done
 
-python3 "$ROOT/tools/inspect-macho.py" "$XNU_KERNEL"
+python3 "$ROOT/tools/inspect-kernel-collection.py" \\
+    --expect-low32-base "${XNU_EXPECT_LOW32_BASE:-0x900000}" \\
+    --max-low32-end "${XNU_MAX_LOW32_END:-0x2800000}" \\
+    --require-kernel-only "$XNU_COLLECTION"
 mkdir -p "$LOG_DIR"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/debxnu-xnu-loader.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 ESP="$TMP/esp"
 mkdir -p "$ESP/EFI/BOOT"
 install -m 0644 "$EFI_IMAGE" "$ESP/EFI/BOOT/BOOTX64.EFI"
-install -m 0644 "$XNU_KERNEL" "$ESP/EFI/BOOT/kernel"
+install -m 0644 "$XNU_COLLECTION" "$ESP/EFI/BOOT/kernel"
 printf '%s\n' '-v debug=0x219 keepsyms=1 serial=3 gopconsole=1' > "$ESP/EFI/BOOT/boot-args.txt"
 cp "$OVMF_VARS" "$TMP/OVMF_VARS.fd"
 
 rm -f "$SERIAL_LOG" "$QEMU_LOG" "$DEBUG_LOG"
 echo "Starting candidate PureDarwin loader under QEMU/OVMF."
-echo "Kernel input: $XNU_KERNEL"
+echo "Kernel collection input: $XNU_COLLECTION"
 echo "ESP is temporary: $ESP"
 echo "No host disk or EFI partition is modified."
 
