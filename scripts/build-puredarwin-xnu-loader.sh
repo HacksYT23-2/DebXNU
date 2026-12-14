@@ -12,7 +12,7 @@ GNU_EFI_DIR="${GNU_EFI_DIR:-/usr}"
 CMAKE_BIN="${CMAKE:-cmake}"
 JOBS="${BUILD_JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)}"
 
-for tool in git "${CMAKE_BIN}" gcc ld objcopy install sha256sum file; do
+for tool in git "${CMAKE_BIN}" gcc ld objcopy install sha256sum file python3; do
     command -v "$tool" >/dev/null 2>&1 || {
         echo "Missing required build tool: $tool" >&2
         exit 2
@@ -63,8 +63,9 @@ actual="$(git -C "$SRC" rev-parse HEAD)"
 }
 git -C "$SRC" apply --check "$DEBXNU_PATCH"
 git -C "$SRC" apply "$DEBXNU_PATCH"
+python3 "$ROOT/scripts/patch-puredarwin-xnu-loader.py" "$SRC"
 git -C "$SRC" diff --check
-echo "Applied Debxnu runtime-slide and UEFI destination safety patch."
+echo "Applied Debxnu memory-map guard and exact low-alias handoff substitutions."
 git -C "$SRC" diff --stat
 
 "$CMAKE_BIN" -S "$SRC" -B "$BUILD" \
