@@ -30,10 +30,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends git ca-certificates
 
-      - name: Fetch pinned macOS 15.5 Apple OSS sources
+      - name: Fetch pinned Apple OSS sources
         run: bash scripts/fetch-xnu-kext-sources.sh
 
-      - name: Verify all pinned source trees and project files
+      - name: Verify every pinned source tree and Xcode project
+        shell: bash
         run: |
           set -euo pipefail
           source_root="build/third_party/apple-oss-kexts"
@@ -42,23 +43,8 @@ jobs:
           expected="$(grep -vcE '^[[:space:]]*(#|$)' "$manifest")"
           test "$count" -eq "$expected"
 
-          while IFS=          sha256sum config/xnu-kext-sources.tsv \
-            > build/third_party/apple-oss-kexts/MANIFEST_SHA256.txt
-          cat build/third_party/apple-oss-kexts/XCODE_PROJECTS.txt
-          cat build/third_party/apple-oss-kexts/MANIFEST_SHA256.txt
-
-      - name: Upload source pin verification report
-        uses: actions/upload-artifact@v4
-        with:
-          name: debxnu-xnu-11417-apple-oss-source-pins
-          path: |
-            build/third_party/apple-oss-kexts/SOURCE_REVISION.txt
-            build/third_party/apple-oss-kexts/XCODE_PROJECTS.txt
-            build/third_party/apple-oss-kexts/MANIFEST_SHA256.txt
-          if-no-files-found: error
-          retention-days: 14
-\\t' read -r project tag expected_commit role || [[ -n "${project:-}" ]]; do
-            [[ -z "${project:-}" || "$project" == \\#* ]] && continue
+          while IFS=$'\t' read -r project tag expected_commit role || [[ -n "${project:-}" ]]; do
+            [[ -z "${project:-}" || "$project" == \#* ]] && continue
             src="$source_root/$project"
             test -d "$src/.git"
             actual="$(git -C "$src" rev-parse HEAD)"
@@ -67,13 +53,11 @@ jobs:
             test -n "$xcode_project"
           done < "$manifest"
 
-          find "$source_root" -mindepth 2 -maxdepth 5 \
-            -type d -name '*.xcodeproj' -print | sort \
-            > "$source_root/XCODE_PROJECTS.txt"
-          sha256sum config/xnu-kext-sources.tsv \
-            > build/third_party/apple-oss-kexts/MANIFEST_SHA256.txt
-          cat build/third_party/apple-oss-kexts/XCODE_PROJECTS.txt
-          cat build/third_party/apple-oss-kexts/MANIFEST_SHA256.txt
+          find "$source_root" -mindepth 2 -maxdepth 5 -type d -name '*.xcodeproj' -print | sort > "$source_root/XCODE_PROJECTS.txt"
+          sha256sum "$manifest" > "$source_root/MANIFEST_SHA256.txt"
+          printf 'Verified %s pinned Apple OSS repositories.\n' "$count"
+          cat "$source_root/XCODE_PROJECTS.txt"
+          cat "$source_root/MANIFEST_SHA256.txt"
 
       - name: Upload source pin verification report
         uses: actions/upload-artifact@v4
