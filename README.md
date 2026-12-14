@@ -222,4 +222,4 @@ physical-load contract.
 - XNU: https://github.com/apple-oss-distributions/xnu
 - XNU build instructions: https://github.com/apple-oss-distributions/xnu/blob/main/README.md
 
-See `docs/BOOT_CHAIN.md` before attempting any physical boot work.
+See `docs/BOOT_CHAIN.md` and `docs/XNU_BOOT_HANDOFF_REQUIREMENTS.md` before attempting any physical boot work.
