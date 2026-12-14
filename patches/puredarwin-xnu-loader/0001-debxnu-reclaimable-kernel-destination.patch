@@ -135,7 +135,6 @@ diff --git a/src/main.c b/src/main.c
 @@ -712,1 +712,1 @@
 -    UINT64 handoff_phys_real = 0x100000ULL + ctx.kslide;
 +    UINT64 handoff_phys_real = (UINT64)(UINT32)load_result.lowest_vmaddr + ctx.kslide;
-
 @@ -739,10 +739,10 @@
 -  /* Copy staged kernel image to its SLID physical base (0x100000 + kslide).
 -   * boot.efi physically relocates the whole image: each segment goes to
@@ -157,12 +156,9 @@ diff --git a/src/main.c b/src/main.c
 +   * The low aliases and early bootstrap references must match the built image.
 +   * The final memory map still requires validation at ExitBootServices.
 +   * Keep the image link layout and final physical placement in agreement. */
-
-
 @@ -749,1 +749,1 @@
 -  UINT64 phys_real  = 0x100000ULL + ctx.kslide;
 +  UINT64 phys_real  = (UINT64)(UINT32)load_result.lowest_vmaddr + ctx.kslide;
-
 diff --git a/src/boot.c b/src/boot.c
 --- a/src/boot.c
 +++ b/src/boot.c
