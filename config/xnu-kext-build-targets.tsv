@@ -1,7 +1,7 @@
 # Apple OSS macOS 15.5 / XNU 11417.121.6 project targets
 # Format: repository<TAB>Xcode target<TAB>configuration
 # This stage compiles source projects only; it does not link a bootable KC.
-IOPCIFamily	IOPCIFamily_macOS	Deployment
+IOPCIFamily	IOPCIFamily	Deployment
 IOStorageFamily	IOStorageFamily	Release
 IOATAFamily	IOATAFamily	Deployment
 IOATAPIProtocolTransport	IOATAPIProtocolTransport	Deployment
