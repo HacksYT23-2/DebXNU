@@ -85,6 +85,13 @@ if [[ ! -s "$SERIAL_LOG" ]]; then
     exit 1
 fi
 
+if ! grep -Fq "XNU destination passed UEFI map check" "$SERIAL_LOG"; then
+    echo "The loader did not confirm a safe, reclaimable physical destination." >&2
+    echo "Refusing to treat this as a handoff attempt." >&2
+    tail -n 100 "$SERIAL_LOG" >&2 || true
+    exit 1
+fi
+
 if ! grep -Fqi "jumping to kernel" "$SERIAL_LOG"; then
     echo "Candidate loader did not emit its kernel-jump marker." >&2
     echo "Serial log: $SERIAL_LOG" >&2
