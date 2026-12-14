@@ -19,8 +19,8 @@ XNU (Mach + BSD) kernel with a Debian-derived userland and package ecosystem.
 - Intended userland: Debian-derived, but **not Linux binaries unchanged**
 - Package format goal: .deb metadata and dpkg-compatible package workflows,
   after a Darwin-compatible ABI/runtime exists
-- Initial hardware target: physical x86_64 PCs; development should begin
-  with a spare disk and recovery media, never the host's primary disk.
+- Initial validation target: QEMU q35 + OVMF; physical x86_64 PCs only after
+  repeatable emulator boots. Never use the host's primary disk for bring-up.
 
 ## Reality check: XNU is not a drop-in Linux kernel
 
@@ -69,6 +69,8 @@ debxnu/
 │   ├── prepare-xnu-availability.sh
 │   ├── build-xnu-macos.sh
 │   ├── build-uefi.sh
+│   ├── build-puredarwin-xnu-loader.sh
+│   ├── test-puredarwin-xnu-loader-qemu.sh
 │   ├── build-uefi-transition-probe.sh
 │   ├── build-rootfs.sh
 │   ├── test-macho-inspector.sh
@@ -150,7 +152,9 @@ make check-host
 make tools-debian       # requires sudo
 make fetch-xnu
 make build-xnu          # macOS + SDK only
-make build-uefi         # Ubuntu/Debian + GNU-EFI
+make build-uefi         # Ubuntu/Debian + GNU-EFI diagnostic
+make build-puredarwin-xnu-loader # pinned third-party XNU loader candidate
+make test-puredarwin-xnu-loader XNU_KERNEL=/path/to/kernel.development
 make build-uefi-transition-probe
 make test-macho         # host-side Mach-O validation tests
 make test-xnu-entry     # QEMU: XNU 32-bit entry-contract probe
@@ -216,6 +220,32 @@ See [`docs/XNU_ARTIFACT_ANALYSIS.md`](docs/XNU_ARTIFACT_ANALYSIS.md) for the
 fresh kernel artifact's entry bytes, symbols and candidate low-memory segment
 layout. Treat those addresses as a loader hypothesis, not a proven
 physical-load contract.
+
+## Candidate XNU loader experiment
+
+The development branch contains a separately built candidate based on
+[PureDarwin/xnu-loader](https://github.com/PureDarwin/xnu-loader), pinned to
+commit `8295cd89c184785896d007d0554b398d22d8e32f` and built with its BSD-3-Clause
+license retained. It is kept separate from `boot/uefi/main.c`, which remains
+the original diagnostic. The candidate builds on Ubuntu with GNU-EFI and
+CMake; it stages a temporary FAT ESP and attempts a QEMU/OVMF handoff of the
+pinned raw `kernel.development` artifact.
+
+Run it locally after building the candidate:
+
+```
+make build-puredarwin-xnu-loader
+XNU_KERNEL=/path/to/kernel.development make test-puredarwin-xnu-loader
+```
+
+The smoke test records the loader's serial output and checks for its
+pre-jump marker. It separately reports whether XNU banner/panic text appeared.
+A pre-jump marker alone is not proof that XNU reached `pstart`. The raw kernel
+is an early-entry test input, not a complete kernel collection or OS image.
+The exact integration findings and compatibility checks are in
+[`docs/PUREDARWIN_XNU_LOADER_EVALUATION.md`](docs/PUREDARWIN_XNU_LOADER_EVALUATION.md).
+The QEMU run uses a temporary ESP directory and does not write to a physical
+disk or the machine's EFI partition.
 
 ## Upstream
 
