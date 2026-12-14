@@ -1,25 +1,19 @@
-diff --git a/bsd/kern/kern_exec.c b/bsd/kern/kern_exec.c
---- a/bsd/kern/kern_exec.c
-+++ b/bsd/kern/kern_exec.c
-@@ -6174,8 +6174,18 @@
- static void
- exe_boothash_salt_generate(void)
+diff --git a/osfmk/prng/prng_random.c b/osfmk/prng/prng_random.c
+--- a/osfmk/prng/prng_random.c
++++ b/osfmk/prng/prng_random.c
+@@ -420,6 +420,16 @@
+ void
+ read_random(void * buffer, u_int numbytes)
  {
- 	if (!PE_parse_boot_argn("exe_boothash_salt", NULL, 0)) {
--		read_random(&exe_boothash_salt, sizeof(exe_boothash_salt));
-+		boolean_t allow_early_random = FALSE;
-+		if (PE_parse_boot_argn("debxnu_no_corecrypto", &allow_early_random,
-+		    sizeof(allow_early_random)) && allow_early_random) {
-+			/*
-+			 * QEMU bring-up only: the kernel-only fileset has no corecrypto
-+			 * provider KEXT, so the normal PRNG function table is not installed.
-+			 * Keep the normal read_random() path for all other boots.
-+			 */
-+			kprintf("DEBXNU: using early PRNG for executable boot hash (QEMU bring-up only)\n");
-+			read_frandom(&exe_boothash_salt, sizeof(exe_boothash_salt));
-+		} else {
-+			read_random(&exe_boothash_salt, sizeof(exe_boothash_salt));
-+		}
- 	}
++	boolean_t allow_early_random = FALSE;
++	if (!prng_ready &&
++	    PE_parse_boot_argn("debxnu_no_corecrypto", &allow_early_random,
++	    sizeof(allow_early_random)) && allow_early_random) {
++		/* QEMU bring-up only: the kernel-only fileset has no corecrypto KEXT. */
++		kprintf("DEBXNU: read_random using early PRNG (QEMU bring-up only)\\n");
++		read_erandom(buffer, numbytes);
++		return;
++	}
+ 	prng_funcs.refresh(prng_ctx);
+ 	read_random_generate(buffer, numbytes);
  }
- STARTUP(EARLY_BOOT, STARTUP_RANK_MIDDLE, exe_boothash_salt_generate);
