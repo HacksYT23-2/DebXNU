@@ -99,7 +99,6 @@ cp "$IOACPI/IOACPIPlatformDevice.h" "$ACPI_HEADERS/"
 cp "$IOACPI/IOACPIPlatformExpert.h" "$ACPI_HEADERS/"
 cp "$IOACPI/IOACPIInlineIO.h" "$ACPI_HEADERS/"
 cp "$IOACPI/IOACPITypes.h" "$ACPI_HEADERS/"
-cp "$IOACPI/IOACPITypes.h" "$ACPI_HEADERS/"
 
 COMMON_FLAGS=(
     -arch x86_64
