@@ -3,15 +3,18 @@
 ## Purpose and current boundary
 
 The current CI target builds an XNU 11417.121.6 x86_64 DEVELOPMENT kernel,
-wraps it in a kernel-only `MH_FILESET`, and tries to enter it through a
-separately built UEFI loader. A kernel-only fileset is an entry/bring-up
-experiment. It has no PCI, platform, storage, filesystem, USB, keyboard,
-framebuffer, or network kext payload, so it cannot yet provide a normal PC
-boot or mount a root filesystem.
+wraps it in a kernel-only `MH_FILESET`, and enters it through a separately
+built UEFI loader. A captured QEMU run reaches the Darwin 24.5.0 banner,
+completes early VM/EFI initialization and reaches IOKit, then panics in the
+built-in `IOPanicPlatform` fallback because no ACPI `IOPlatformExpert` driver
+is present. The kernel-only collection has no boot-time KEXT payload and
+cannot provide a normal PC boot or mount a root filesystem.
 
-This plan defines the next layers after the first successful XNU entry. It
-does not treat a loader jump marker as a complete boot, and it does not copy
-prebuilt kext binaries from another XNU build.
+This plan now starts at the confirmed ACPI/platform-expert blocker. It does
+not treat a loader jump marker or kernel banner as a complete boot, and it
+does not copy prebuilt KEXT binaries from another XNU build. See
+[ACPI platform expert bring-up](ACPI_PLATFORM_EXPERT_BRINGUP.md) for the
+source-level panic diagnosis and required next steps.
 
 ## Reference system and compatibility warning
 
@@ -116,13 +119,17 @@ layer exists.
 
 ## Milestones and acceptance criteria
 
-- [ ] Confirm XNU 11417 reaches `pstart` with the kernel-only collection in
-      QEMU; record the first observed banner or panic.
-- [ ] Resolve early kernel panics before adding more drivers.
+- [x] Confirm XNU 11417 reaches the Darwin 24.5.0 startup banner with
+      the kernel-only collection in QEMU; preserve the first panic and logs.
+- [ ] Implement or obtain a properly licensed XNU-11417-compatible ACPI
+      `IOPlatformExpert`; the current IOKit panic is
+      `Unable to find driver for this platform: "ACPI"`.
+- [ ] Verify platform, APIC/IOAPIC, PCI root-bridge and device-resource
+      initialization after the real platform expert is selected.
 - [ ] Decide whether to retain XNU 11417 or move to a matching newer XNU and
-      driver baseline; do not mix kext generations.
-- [ ] Identify and build the minimum platform/ACPI, APIC, PCI, storage, and
-      filesystem kext set for the selected QEMU profile.
+      driver baseline; do not mix KEXT generations.
+- [ ] Identify and build the minimum PCI, storage, and filesystem KEXT set
+      for the selected QEMU profile.
 - [ ] Build a complete boot kernel collection and validate every fileset
       member, link order, dependencies, symbols, fixups, and hashes.
 - [ ] Reach root filesystem mount in QEMU and demonstrate read/write access.
