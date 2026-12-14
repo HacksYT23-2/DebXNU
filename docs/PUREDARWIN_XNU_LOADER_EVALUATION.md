@@ -50,44 +50,56 @@ Pinned-source references:
 
 ## Slide policy
 
-The Debxnu integration patch keeps the XNU binary at static build
-`SLIDE=0`, enables the candidate loader's runtime relocation path, and sets
-`boot_args.kslide = 4 * 0x200000 = 0x800000` (8 MiB). The loader therefore
-plans to place the physical image at `0x00900000`. This follows the pinned
-XNU's early VM contract: `vm_kernel_slide` is derived from
-`boot_args.kaddr - 0x00100000` and must equal `boot_args.kslide`. The
-candidate relocates its segment targets and local relocation entries by the
-same runtime slide.
+The current Debxnu build uses static XNU `SLIDE=4`. The pinned XNU build
+rules shift linked kernel addresses by `SLIDE << 21`, so this is an 8 MiB
+link-time shift from the default `SLIDE=0` layout. The low 32-bit alias of
+the first kernel segment is therefore expected to begin at `0x00900000`.
+The XNU loader keeps runtime `boot_args.kslide = 0`: XNU uses the statically
+shifted symbols as-is, rather than applying an additional runtime slide.
 
-This is intended to avoid the 8–9 MiB ACPI NVS range present in the captured
-UEFI Shell map supplied during bring-up. Before staging the rest of the boot
-state, the patched loader obtains the live UEFI map and accepts the complete
-kernel destination only when every byte is covered by
+This is deliberately different from the earlier 8 MiB runtime-slide attempt.
+The kernel collection path is handled by XNU's own fileset rebase logic, so
+the loader must not apply a second manual runtime slide to the kernel. The
+loader patch uses the low 32-bit alias of the built image's lowest segment as
+the physical destination and sets `boot_args.kaddr` to that same base.
+
+Before the loader continues, it reads the live UEFI memory map and accepts the
+whole kernel destination only when every byte is covered by
 `EfiConventionalMemory`, `EfiBootServicesCode`, or
-`EfiBootServicesData`; it also rejects overlap with the fixed boot-info
-block at 40 MiB. The QEMU test requires a serial marker proving this check
-passed before it accepts the kernel-jump marker. If the map does not satisfy
-the check, the loader fails closed rather than copying over reserved memory.
+`EfiBootServicesData`. It rejects a destination that overlaps the fixed
+boot-info block at 40 MiB and fails closed if the map has a gap or a reserved
+descriptor. The expected CI interval is from `0x00900000` to below
+`0x02800000` (40 MiB).
 
-The map preflight is deliberately conservative but is not yet a complete
-reservation protocol: the final map can change before `ExitBootServices`,
-and the later XNU memory-map accounting still needs verification. A pass is
-evidence that the captured preflight map described a reclaimable destination,
-not proof of a usable boot. Do not promote the earlier static `SLIDE=12`
-experiment; its range-fit test did not validate linker/bootstrap semantics.
+This is a preflight check, not a complete reservation protocol. UEFI's memory
+map can change before `ExitBootServices`, so the final map and all loader
+reservations still require validation. Passing this check alone does not
+prove a successful XNU boot.
 
-## Raw kernel versus kernel collection
+## Kernel-only collection versus a complete boot collection
 
-The initial CI experiment may supply the pinned `kernel.development` Mach-O
-as a **kernel-entry smoke-test input**. It is not a complete general-purpose
-system image. Apple's pinned XNU README has a separate KernelCaches section
-and explains that a kernelcache links the kernel and boot-time kexts.
+Debxnu now builds a **kernel-only `MH_FILESET`** from the pinned
+`kernel.development` artifact using PureDarwin `kc-tools`, pinned to
+`05e5ed6a42533cfc4330559484e74b6dedeae51e` (BSD-3-Clause). The
+`kc-builder` command permits a kernel-only collection for bring-up
+validation when no `-kext` inputs are given. The output is checked by
+`tools/inspect-kernel-collection.py` for its x86_64 `MH_FILESET` header,
+`MH_DYLIB_IN_CACHE` flag, `com.apple.kernel` entry, chained-fixups command,
+entry point, segment bounds, and expected low physical alias.
 
-A successful loader transfer or early XNU banner/panic would be useful
-bring-up evidence, but would not establish a working device-driver set,
-root filesystem, init, libc, shell, Debian package compatibility, installer,
-or bootable desktop. A kernel collection build matching XNU 11417 remains a
-separate required task.
+This is a meaningful step beyond booting the raw `kernel.development`
+Mach-O: it exercises XNU's kernel-collection entry path and the
+`KC_hdrs_vaddr` boot argument. It is **not** a complete general-purpose
+kernel collection because it contains no boot-time kexts. Storage, ACPI,
+interrupt-controller, platform, console, and filesystem drivers remain
+unprovided by this kernel-only collection.
+
+A successful loader jump or an early XNU banner/panic is bring-up evidence,
+not a usable operating system. Debxnu still needs a compatible boot-time
+kext set, correct device tree and memory map, root filesystem, init, libc,
+shell, native package integration, hardware support, installer, and recovery
+path. A kernel-only collection build matching XNU 11417 is the first
+collection-format milestone, not the final OS image.
 
 ## Integration boundaries
 
@@ -109,11 +121,15 @@ separate required task.
 - [x] Compare its x86 boot_args layout with pinned XNU 11417.
 - [x] Verify pinned XNU accepts Version 2 / Revision 1 boot_args and
       `KC_hdrs_vaddr`.
-- [x] Add an 8 MiB runtime slide while retaining static XNU `SLIDE=0`.
 - [x] Add a fail-closed UEFI memory-map preflight for the full physical
       kernel destination and require its serial marker in the QEMU test.
-- [ ] Build the patched candidate loader in Debxnu CI.
-- [ ] Run the candidate with the exact pinned `kernel.development` in QEMU.
+- [x] Add a configurable, validated `XNU_SLIDE` setting to the macOS build script.
+- [x] Pin PureDarwin `kc-tools` and add a kernel-only `MH_FILESET` build path.
+- [x] Add a structural inspector for the kernel-only collection.
+- [ ] Build XNU with static `SLIDE=4` in CI and validate the low alias.
+- [ ] Build the patched loader and `kc-builder` in CI.
+- [ ] Generate and inspect the kernel-only collection in CI.
+- [ ] Run the candidate with the kernel-only collection in QEMU.
 - [ ] Record whether the loader reaches its kernel-jump marker.
 - [ ] Record whether real XNU startup output (banner or panic) is observed.
 - [ ] Build and validate a matching XNU 11417 kernel collection.
