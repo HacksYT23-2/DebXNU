@@ -9,3 +9,5 @@ IONetworkingFamily	IONetworkingFamily.xcodeproj	Network framework
 IOAudioFamily	IOAudioFamily.xcodeproj	Audio framework
 hfs	hfs.xcodeproj	HFS filesystem
 msdosfs	msdosfs.xcodeproj	FAT filesystem
+IOACPIFamily	IOACPIFamily.xcodeproj	Archival ACPI family interfaces (2008; build probe only)
+AppleAPIC	AppleAPIC.xcodeproj	Archival x86 APIC and PIC interrupt controllers (2008; build probe only)

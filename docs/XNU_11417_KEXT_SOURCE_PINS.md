@@ -88,9 +88,10 @@ keyboard, graphical console, networking and audio.
 - [x] Match the XNU 11417.121.6 source to Apple's macOS 15.5 OSS manifest.
 - [x] Pin initial Apple OSS kext/filesystem repositories by tag and commit.
 - [x] Fetch and verify the primary release-aligned pins in CI.
-- [ ] Fetch and verify the separately pinned archival IOACPIFamily and AppleAPIC sources, then assess their build results.
+- [ ] Fetch and verify all twelve pinned repositories in CI, including the separately pinned archival IOACPIFamily and AppleAPIC sources.
 - [ ] Enumerate available Xcode targets and build logs for each selected
-      kext on macOS using the same XNU 11417 SDK headers.
+      kext (including the two archival platform probes) on macOS using the
+      same XNU 11417 SDK headers.
 - [ ] Validate each produced kext bundle, dependency graph and symbol set.
 - [ ] Build a boot collection with the minimum platform, storage and root
       filesystem support required by the chosen QEMU profile.

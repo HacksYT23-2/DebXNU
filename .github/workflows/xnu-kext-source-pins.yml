@@ -36,16 +36,40 @@ jobs:
       - name: Verify all pinned source trees and project files
         run: |
           set -euo pipefail
-          count="$(grep -c '^Project:' build/third_party/apple-oss-kexts/SOURCE_REVISION.txt)"
-          test "$count" -eq 10
-          for project in \
-            IOPCIFamily IOStorageFamily IOATAFamily IOATAPIProtocolTransport \
-            IOHIDFamily IOGraphics IONetworkingFamily IOAudioFamily hfs msdosfs; do
-            test -d "build/third_party/apple-oss-kexts/$project/.git"
-          done
-          find build/third_party/apple-oss-kexts -mindepth 2 -maxdepth 4 \
+          source_root="build/third_party/apple-oss-kexts"
+          manifest="config/xnu-kext-sources.tsv"
+          count="$(grep -c '^Project:' "$source_root/SOURCE_REVISION.txt")"
+          expected="$(grep -vcE '^[[:space:]]*(#|$)' "$manifest")"
+          test "$count" -eq "$expected"
+
+          while IFS=          sha256sum config/xnu-kext-sources.tsv \
+            > build/third_party/apple-oss-kexts/MANIFEST_SHA256.txt
+          cat build/third_party/apple-oss-kexts/XCODE_PROJECTS.txt
+          cat build/third_party/apple-oss-kexts/MANIFEST_SHA256.txt
+
+      - name: Upload source pin verification report
+        uses: actions/upload-artifact@v4
+        with:
+          name: debxnu-xnu-11417-apple-oss-source-pins
+          path: |
+            build/third_party/apple-oss-kexts/SOURCE_REVISION.txt
+            build/third_party/apple-oss-kexts/XCODE_PROJECTS.txt
+            build/third_party/apple-oss-kexts/MANIFEST_SHA256.txt
+          if-no-files-found: error
+          retention-days: 14
+\\t' read -r project tag expected_commit role || [[ -n "${project:-}" ]]; do
+            [[ -z "${project:-}" || "$project" == \\#* ]] && continue
+            src="$source_root/$project"
+            test -d "$src/.git"
+            actual="$(git -C "$src" rev-parse HEAD)"
+            test "$actual" = "$expected_commit"
+            xcode_project="$(find "$src" -maxdepth 4 -type d -name '*.xcodeproj' -print -quit)"
+            test -n "$xcode_project"
+          done < "$manifest"
+
+          find "$source_root" -mindepth 2 -maxdepth 5 \
             -type d -name '*.xcodeproj' -print | sort \
-            > build/third_party/apple-oss-kexts/XCODE_PROJECTS.txt
+            > "$source_root/XCODE_PROJECTS.txt"
           sha256sum config/xnu-kext-sources.tsv \
             > build/third_party/apple-oss-kexts/MANIFEST_SHA256.txt
           cat build/third_party/apple-oss-kexts/XCODE_PROJECTS.txt
