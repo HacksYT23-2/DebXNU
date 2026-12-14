@@ -2,7 +2,7 @@
 
 ## Current status
 
-**The repository has a UEFI diagnostic plus two tested entry-state probes, but no XNU loader or bootable XNU image. The detailed, pinned-revision implementation gate is documented in [XNU_BOOT_HANDOFF_REQUIREMENTS.md](XNU_BOOT_HANDOFF_REQUIREMENTS.md).** The diagnostic checks GOP and the UEFI memory map, statically checks the pinned XNU x86 `boot_args` size/revision, and validates Mach-O load-command, section-table, segment, and `LC_UNIXTHREAD` entry-point bounds for an optional kernel file. It returns to firmware without loading or starting the kernel.
+**The production boot path is not implemented and Debxnu is not bootable.** The repository has a UEFI diagnostic plus two tested entry-state probes. A separately pinned PureDarwin x86_64 loader candidate is now under evaluation on the development branch; it has not yet been validated against Debxnu's pinned kernel in QEMU. See [PUREDARWIN_XNU_LOADER_EVALUATION.md](PUREDARWIN_XNU_LOADER_EVALUATION.md) and the detailed gate in [XNU_BOOT_HANDOFF_REQUIREMENTS.md](XNU_BOOT_HANDOFF_REQUIREMENTS.md). The diagnostic checks GOP and the UEFI memory map, statically checks the pinned XNU x86 `boot_args` size/revision, and validates Mach-O load-command, section-table, segment, and `LC_UNIXTHREAD` entry-point bounds for an optional kernel file. It returns to firmware without loading or starting the kernel.
 
 Two isolated QEMU tests now pass in GitHub Actions run
 [49104953631](https://github.com/HacksYT23-2/DebXNU/actions/runs/49104953631):
