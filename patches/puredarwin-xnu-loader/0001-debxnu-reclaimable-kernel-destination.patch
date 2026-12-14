@@ -137,25 +137,13 @@ diff --git a/src/main.c b/src/main.c
 diff --git a/src/main.c b/src/main.c
 --- a/src/main.c
 +++ b/src/main.c
-@@ -628,1 +721,1 @@
+@@ -628,1 +745,1 @@
 -  UINT64 phys_real  = 0x100000ULL + ctx.kslide;
 +  UINT64 phys_real  = (UINT64)(UINT32)load_result.lowest_vmaddr + ctx.kslide;
-diff --git a/src/boot.c b/src/boot.c
---- a/src/boot.c
-+++ b/src/boot.c
-@@ -444,1 +444,1 @@
--  args->kaddr = (UINT32)load_result->host_base;
-+  args->kaddr = (UINT32)((UINT32)load_result->lowest_vmaddr + ctx->kslide);
-@@ -854,1 +854,1 @@
--      UINT64 kaddr    = 0x100000ULL + ctx->kslide;
-+      UINT64 kaddr    = (UINT64)state->args->kaddr;
-diff --git a/src/main.c b/src/main.c
---- a/src/main.c
-+++ b/src/main.c
-@@ -591,1 +684,1 @@
+@@ -591,1 +708,1 @@
 -    UINT64 handoff_phys_real = 0x100000ULL + ctx.kslide;
 +    UINT64 handoff_phys_real = (UINT64)(UINT32)load_result.lowest_vmaddr + ctx.kslide;
-@@ -618,10 +711,10 @@
+@@ -618,10 +735,10 @@
 -  /* Copy staged kernel image to its SLID physical base (0x100000 + kslide).
 -   * boot.efi physically relocates the whole image: each segment goes to
 -   * (vmaddr + kslide) & 0x3FFFFFFF, and the local relocs (base = __HIB) patch
@@ -174,10 +162,15 @@ diff --git a/src/main.c b/src/main.c
 +   * image span against reclaimable UEFI memory before this copy is reached.
 +   * This is a fixed-layout bring-up target, not a general KASLR implementation.
 +   * The low aliases and early bootstrap references must match the built image.
-+   * The final memory map still requires validation at ExitBootServices. */
++   * The final memory map still requires validation at ExitBootServices.
++   * Keep the image link layout and final physical placement in agreement. */
+
 diff --git a/src/boot.c b/src/boot.c
 --- a/src/boot.c
 +++ b/src/boot.c
+@@ -444,1 +444,1 @@
+-  args->kaddr = (UINT32)load_result->host_base;
++  args->kaddr = (UINT32)((UINT32)load_result->lowest_vmaddr + ctx->kslide);
 @@ -847,7 +847,7 @@
 -       * IMPORTANT: state->args->kaddr here is the STAGING host_base (high RAM,
 -       * ~0x7A8B4000) where segments were parked, NOT where XNU runs.  main.c
@@ -186,8 +179,13 @@ diff --git a/src/boot.c b/src/boot.c
 -       * tables from that slid base, so the runtime VA window MUST be computed
 -       * relative to it, otherwise pmap_map_bd sees VAs with no page table.
 -       */
-+       * The boot_args kaddr is set to the kernel's final low physical alias
-+       * (low32(lowest_vmaddr) + runtime kslide), not the temporary staging
-+       * address. Use that same value for XNU's physfree calculation so the
-+       * runtime-services VA window is covered by the bootstrap page tables.
++       * boot_args kaddr is established before ExitBootServices as the final
++       * physical low alias (low32(lowest_vmaddr) + runtime kslide), not the
++       * temporary staging address. Use that same value for XNU's physfree so
++       * the runtime-services VA window remains covered by bootstrap tables.
++       * The low alias must match the linker layout of the selected XNU build.
++       * Do not substitute the staging buffer address here.
 +       */
+@@ -854,1 +854,1 @@
+-      UINT64 kaddr    = 0x100000ULL + ctx->kslide;
++      UINT64 kaddr    = (UINT64)state->args->kaddr;
