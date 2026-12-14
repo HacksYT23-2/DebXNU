@@ -86,16 +86,6 @@ def main() -> int:
     with output.open("w", encoding="utf-8") as log:
         log.write("DebXNU QEMU monitor probe\n")
         log.write(f"Socket: {args.socket}\nDuration: {args.duration}s\n")
-                    if args.startup_entry_address is not None:
-                        try:
-                            entry = command(sock, f"x/6gx 0x{args.startup_entry_address:x}")
-                            log.write(
-                                f"=== FIXED STARTUP ENTRY AT 0x{args.startup_entry_address:x} ===\\n"
-                                f"{entry}\\n"
-                            )
-                        except (BrokenPipeError, ConnectionResetError, OSError, socket.timeout) as exc:
-                            log.write(f"Fixed startup-entry read failed: {exc}\\n")
-
         if args.startup_entry_cur_address is not None:
             log.write(
                 f"_startup_entry_cur address: 0x{args.startup_entry_cur_address:016x}\n"
@@ -138,6 +128,16 @@ def main() -> int:
                             )
                         except (BrokenPipeError, ConnectionResetError, OSError, socket.timeout) as exc:
                             log.write(f"R12 memory read failed: {exc}\n")
+
+                    if args.startup_entry_address is not None:
+                        try:
+                            entry = command(sock, f"x/6gx 0x{args.startup_entry_address:x}")
+                            log.write(
+                                f"=== FIXED STARTUP ENTRY AT 0x{args.startup_entry_address:x} ===\\n"
+                                f"{entry}\\n"
+                            )
+                        except (BrokenPipeError, ConnectionResetError, OSError, socket.timeout) as exc:
+                            log.write(f"Fixed startup-entry read failed: {exc}\\n")
 
                     if args.startup_entry_cur_address is not None:
                         try:
