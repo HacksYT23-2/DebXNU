@@ -1,8 +1,7 @@
 diff --git a/include/common.h b/include/common.h
-index 0000000..0000000 100644
 --- a/include/common.h
 +++ b/include/common.h
-@@ -7,7 +7,7 @@
+@@ -7,6 +7,6 @@
  #define VERBOSE_MACHO
  #define VERBOSE_BOOT
 -//#define KASLR_ENABLED
@@ -11,10 +10,9 @@ index 0000000..0000000 100644
  /*
   * Boot-info block layout (physical addresses).
 diff --git a/src/main.c b/src/main.c
-index 0000000..0000000 100644
 --- a/src/main.c
 +++ b/src/main.c
-@@ -231,6 +231,94 @@ EFI_STATUS AllocKernelMemRegion(AppContext *ctx, UINT64 span_bytes, UINT64 virt_
+@@ -233,4 +233,97 @@ EFI_STATUS AllocKernelMemRegion(AppContext *ctx, UINT64 span_bytes, UINT64 virt_
  #endif
  }
  
@@ -112,7 +110,7 @@ index 0000000..0000000 100644
 +}
 +
  EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
-@@ -292,7 +380,7 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
+@@ -293,6 +386,6 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
    {
  #ifdef KASLR_ENABLED
 -    ctx.kslide = 2 * KASLR_SLIDE_GRANULE;
@@ -120,7 +118,7 @@ index 0000000..0000000 100644
      log_info(L"KASLR: fixed slide=0x%x\r\n", ctx.kslide);
  #else
      ctx.kslide = 0;
-@@ -317,6 +405,22 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
+@@ -316,4 +409,28 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
  
    }
  
