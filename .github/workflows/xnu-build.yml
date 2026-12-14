@@ -175,7 +175,7 @@ jobs:
 
       - name: Build and validate kernel-only MH_FILESET
         env:
-          XNU_COLLECTION: ${{ github.workspace }}/build/kernel-collection/kernel
+          XNU_KERNEL: ${{ github.workspace }}/build/xnu-artifact/kernel.development
           KC_BUILDER: ${{ github.workspace }}/build/kc-tools/kc-builder
           XNU_EXPECT_LOW32_BASE: "0x900000"
           XNU_MAX_LOW32_END: "0x2800000"
@@ -218,7 +218,7 @@ jobs:
 
       - name: Boot kernel-only MH_FILESET in QEMU/OVMF
         env:
-          XNU_KERNEL: ${{ github.workspace }}/build/xnu-artifact/kernel.development
+          XNU_COLLECTION: ${{ github.workspace }}/build/kernel-collection/kernel
           QEMU_TIMEOUT_SECONDS: "45"
           QEMU_MEMORY: "4096M"
           QEMU_CPU: "max"
