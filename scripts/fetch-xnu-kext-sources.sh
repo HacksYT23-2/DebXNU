@@ -8,7 +8,14 @@ PROVENANCE="$OUT/SOURCE_REVISION.txt"
 
 [[ -f "$MANIFEST" ]] || { echo "Kext source manifest not found: $MANIFEST" >&2; exit 2; }
 command -v git >/dev/null 2>&1 || { echo "git is required." >&2; exit 2; }
-command -v sha256sum >/dev/null 2>&1 || { echo "sha256sum is required." >&2; exit 2; }
+if command -v sha256sum >/dev/null 2>&1; then
+    sha256_file() { sha256sum "$1" | awk '{print $1}'; }
+elif command -v shasum >/dev/null 2>&1; then
+    sha256_file() { shasum -a 256 "$1" | awk '{print $1}'; }
+else
+    echo "sha256sum or shasum is required." >&2
+    exit 2
+fi
 
 mkdir -p "$OUT"
 TMP_PROVENANCE="$(mktemp "$OUT/.SOURCE_REVISION.XXXXXX")"
@@ -77,7 +84,7 @@ while IFS=$'\t' read -r project tag expected_commit role || [[ -n "${project:-}"
         license_path="LICENSE"
     fi
     if [[ -n "$license_path" ]]; then
-        license_hash="$(sha256sum "$src/$license_path" | awk '{print $1}')"
+        license_hash="$(sha256_file "$src/$license_path")"
     else
         license_hash="no top-level license file found; inspect bundled source notices"
     fi
