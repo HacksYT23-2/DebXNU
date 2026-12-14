@@ -93,7 +93,8 @@ jobs:
             --duration 95 \
             --interval 0.5 \
             --connect-timeout 20 \
-            --startup-entry-address 0xffffff8001a65670 \\\n            --startup-entry-cur-address 0xffffff80019c8818 || true
+            --startup-entry-address 0xffffff8001a65670 \
+            --startup-entry-cur-address 0xffffff80019c8818 || true
 
           wait "$QEMU_PID"
           QEMU_STATUS=$?
