@@ -1,0 +1,46 @@
+name: XNU 11417 kext Xcode project inventory
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'boot/**']
+    paths:
+      - .github/workflows/xnu-kext-project-inventory.yml
+      - config/xnu-kext-sources.tsv
+      - config/xnu-kext-xcode-projects.tsv
+      - scripts/fetch-xnu-kext-sources.sh
+      - scripts/inventory-xnu-kext-projects-macos.sh
+      - docs/XNU_11417_KEXT_SOURCE_PINS.md
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  inventory:
+    runs-on: macos-15-intel
+    timeout-minutes: 35
+    steps:
+      - name: Check out Debxnu
+        uses: actions/checkout@v4
+
+      - name: Verify Xcode toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk macosx --show-sdk-path
+
+      - name: Fetch exact XNU 11417 Apple OSS driver sources and inventory Xcode targets
+        run: bash scripts/inventory-xnu-kext-projects-macos.sh
+
+      - name: Upload Xcode project and source provenance inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: debxnu-xnu-11417-kext-xcode-inventory
+          path: |
+            build/xnu-kext-inventory/
+            build/third_party/apple-oss-kexts/SOURCE_REVISION.txt
+          if-no-files-found: error
+          retention-days: 14
