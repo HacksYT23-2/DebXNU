@@ -108,14 +108,27 @@ if ! grep -Fqi "jumping to kernel" "$SERIAL_LOG"; then
 fi
 
 echo "RESULT: candidate loader reached its pre-jump marker."
-if grep -Eqi 'Darwin Kernel Version|panic\(cpu' "$SERIAL_LOG"; then
-    echo "RESULT: XNU banner or panic text was observed after handoff."
-    echo "This confirms execution reached XNU output, not a usable OS."
-else
-    echo "RESULT: XNU startup output was not confirmed."
-    echo "The loader's jump marker alone does not prove XNU reached pstart."
+
+if ! grep -Fq "Darwin Kernel Version" "$SERIAL_LOG"; then
+    echo "FAIL: the Darwin kernel banner was not observed after handoff." >&2
+    tail -n 140 "$SERIAL_LOG" >&2 || true
+    exit 1
 fi
 
+if ! grep -Fq "DEBXNU: read_random using early PRNG (QEMU bring-up only)" "$SERIAL_LOG"; then
+    echo "FAIL: the explicitly requested QEMU-only early-PRNG fallback was not observed." >&2
+    tail -n 140 "$SERIAL_LOG" >&2 || true
+    exit 1
+fi
+
+if grep -Eqi 'panic\(cpu|Debugger: Unexpected kernel trap|Debugger called: <panic>|Triple fault|MACH Reboot' "$SERIAL_LOG" "$DEBUG_LOG"; then
+    echo "FAIL: XNU emitted a panic, trap, or reboot marker after handoff." >&2
+    tail -n 180 "$SERIAL_LOG" >&2 || true
+    exit 1
+fi
+
+echo "RESULT: XNU banner reached and the QEMU-only PRNG fallback ran without a detected panic during this bounded probe."
+echo "LIMIT: this does not prove a complete boot, mounted root filesystem, or usable userspace."
 echo "QEMU exit status: $QEMU_STATUS (timeout is expected for this bounded probe)."
 echo "Serial log: $SERIAL_LOG"
 echo "QEMU log: $QEMU_LOG"
