@@ -126,7 +126,7 @@ index 0000000..0000000 100644
  
 +  {
 +    UINT64 destination = 0x100000ULL + ctx.kslide;
-+    UINT64 destination_end = destination + (UINT64)((UINT32)ctx.phys_base == 0 ? 0 : 0);
++    UINT64 destination_end;
 +    UINT64 image_low = 0, image_high = 0;
 +    status = macho_compute_vm_range_pub(&image_info, &image_low, &image_high);
 +    if (EFI_ERROR(status) || image_high <= image_low ||
