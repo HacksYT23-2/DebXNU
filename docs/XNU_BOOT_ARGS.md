@@ -82,14 +82,20 @@ from `MemoryMapSize / MemoryMapDescriptorSize`, and advances by that
 descriptor stride. It reads each range's `PhysicalStart`,
 `NumberOfPages`, and `Type`.
 
-Therefore the loader must not blindly pass a raw UEFI
-`EFI_MEMORY_DESCRIPTOR` array and assume it is the structure XNU expects.
-It must construct the XNU `EfiMemoryRange` representation (or prove an
-equivalent layout), set the size and stride consistently, validate all
-multiplications/additions, and include accurate reserved, loader, runtime,
-ACPI, and conventional-memory ranges. The kernel also uses
-`PhysicalMemorySize` when establishing its physical map; this is not a
-cosmetic field.
+The XNU record has the same leading field layout as the standard
+UEFI `EFI_MEMORY_DESCRIPTOR`: 32-bit type, 32-bit pad, then the four
+64-bit values above. A firmware memory-map buffer may therefore be directly
+usable, but only after checking the firmware's returned descriptor size and
+version and confirming that the first 40 bytes match the pinned XNU layout.
+Do not assume the firmware descriptor stride is exactly 40 bytes: XNU uses
+`MemoryMapDescriptorSize` as the per-record stride when walking the array.
+Preserve the actual stride if the records are passed through unchanged, or
+create a converted `EfiMemoryRange` array with a matching stride. Validate
+all multiplications/additions, pointer bounds, and the low-address
+representability required by the 32-bit boot_args pointer. Include accurate
+reserved, loader, runtime, ACPI, and conventional-memory ranges. The kernel
+also uses `PhysicalMemorySize` when establishing its physical map; this is
+not a cosmetic field.
 
 ### Kernel address and size
 
