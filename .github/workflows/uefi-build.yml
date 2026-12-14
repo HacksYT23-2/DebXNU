@@ -24,6 +24,10 @@ on:
       - scripts/test-macho-inspector.sh
       - userspace/**
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
