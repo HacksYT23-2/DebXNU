@@ -14,7 +14,7 @@ help:
 	@echo "  make build-puredarwin-xnu-loader  Build pinned external XNU loader candidate (GNU-EFI/CMake)"
 	@echo "  make build-puredarwin-kc-tools     Build pinned PureDarwin kc-builder"
 	@echo "  make build-kernel-collection XNU_KERNEL=...  Build and inspect kernel-only MH_FILESET"
-	@echo "  make test-puredarwin-xnu-loader   Smoke-test candidate with XNU_KERNEL=... under QEMU/OVMF"
+	@echo "  make test-puredarwin-xnu-loader   Test XNU_COLLECTION=... under QEMU/OVMF (build loader first)"
 	@echo "  make build-uefi-transition-probe  Build isolated UEFI long-mode exit test"
 	@echo "  make test-macho        Test the host-side Mach-O validator with valid and malformed fixtures"
 	@echo "  make test-xnu-entry    Test the pinned XNU 32-bit protected-mode entry contract in QEMU"
@@ -51,7 +51,7 @@ build-uefi:
 build-puredarwin-xnu-loader:
 	bash ./scripts/build-puredarwin-xnu-loader.sh
 
-test-puredarwin-xnu-loader: build-puredarwin-xnu-loader
+test-puredarwin-xnu-loader:
 	bash ./scripts/test-puredarwin-xnu-loader-qemu.sh
 
 build-puredarwin-kc-tools:
