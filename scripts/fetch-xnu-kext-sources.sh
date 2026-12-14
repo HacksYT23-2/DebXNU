@@ -32,11 +32,9 @@ trap 'rm -f "$TMP_PROVENANCE"' EXIT
 
 count=0
 while IFS=$'\t' read -r project tag expected_commit role || [[ -n "${project:-}" ]]; do
-    [[ -z "${project:-}" || "$project" == #* ]] && continue
+    [[ -z "${project:-}" || "$project" == \\#* ]] && continue
 
-    if [[ ! "$project" =~ ^[A-Za-z0-9._-]+$ ||
-          ! "$tag" =~ ^[A-Za-z0-9._-]+$ ||
-          ! "$expected_commit" =~ ^[0-9a-f]{40}$ ]]; then
+    if [[ ! "$project" =~ ^[A-Za-z0-9._-]+$ || ! "$tag" =~ ^[A-Za-z0-9._-]+$ || ! "$expected_commit" =~ ^[0-9a-f]{40}$ ]]; then
         echo "Invalid manifest row for project: ${project:-<empty>}" >&2
         exit 2
     fi
