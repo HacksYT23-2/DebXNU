@@ -34,7 +34,7 @@ jobs:
         with:
           name: debxnu-xnu-kernel-only-collection
           path: build/kernel-collection
-          run-id: 49345974975
+          run-id: 49354257652
           repository: HacksYT23-2/DebXNU
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -101,7 +101,7 @@ jobs:
           echo "QEMU monitor log: $LOG/qemu-monitor.log"
           echo "QEMU serial log: $LOG/serial.log"
           echo "QEMU debug log: $LOG/qemu-debug.log"
-          grep -nEi 'i386_init|Darwin Kernel Version|panic|trap|jumping to kernel' "$LOG/serial.log" | tail -n 80 || true
+          grep -nEi 'i386_init|Darwin Kernel Version|DEBXNU: corecrypto absent|panic|trap|jumping to kernel' "$LOG/serial.log" | tail -n 100 || true
           if [[ -s "$LOG/qemu-monitor.log" ]]; then
             grep -nEi 'RIP=|RBP=|Candidate return address|STACK AT RBP' "$LOG/qemu-monitor.log" | tail -n 80 || true
           fi
