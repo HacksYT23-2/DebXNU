@@ -1,16 +1,40 @@
 #!/usr/bin/env python3
-"""Apply the second, exact-context half of the QEMU-only XNU kmem fallback."""
+"""Apply exact-context, idempotent QEMU-only XNU kmem fallback edits."""
 
 from __future__ import annotations
 
 import sys
 from pathlib import Path
 
-
-OLD = "if (__improbable(startup_phase < STARTUP_SUB_EARLY_BOOT)) {"
-NEW = "if (__improbable(kmem_crypto_fallback_enabled || startup_phase < STARTUP_SUB_EARLY_BOOT)) {"
 FLAG = "static boolean_t kmem_crypto_fallback_enabled = FALSE;"
 ENTRY_GUARD = 'PE_parse_boot_argn("debxnu_no_corecrypto"'
+OLD_BRANCH = "if (__improbable(startup_phase < STARTUP_SUB_EARLY_BOOT)) {"
+NEW_BRANCH = (
+    "if (kmem_crypto_fallback_enabled) {\n"
+    "\t\tslot_idx = kmem_debxnu_random16((uint16_t)num_slots - 1);\n"
+    "\t} else if (__improbable(startup_phase < STARTUP_SUB_EARLY_BOOT)) {"
+)
+FUNC_ANCHOR = "\nstatic uint32_t\nkmem_get_nth_free_slot("
+FUNC_MARKER = "static uint16_t\nkmem_debxnu_random16("
+FUNC_TEXT = """\n/*
+ * Resident QEMU-only fallback for kmem slot selection when the external
+ * corecrypto provider KEXT is absent. This must remain mapped after lockdown.
+ * It uses XNU's built-in early_random() interface; it is not a replacement
+ * for the system corecrypto provider or a production crypto implementation.
+ */
+static uint16_t
+kmem_debxnu_random16(uint16_t upper_limit)
+{
+\tstatic uint64_t random_entropy;
+\tassert(upper_limit < UINT16_MAX);
+\tif (random_entropy == 0) {
+\t\trandom_entropy = early_random();
+\t}
+\tuint32_t result = random_entropy & UINT32_MAX;
+\trandom_entropy >>= 32;
+\treturn (uint16_t)(result % (upper_limit + 1));
+}
+"""
 
 
 def main() -> int:
@@ -18,37 +42,45 @@ def main() -> int:
         print(f"Usage: {Path(sys.argv[0]).name} /path/to/xnu", file=sys.stderr)
         return 2
 
-    xnu_root = Path(sys.argv[1]).resolve()
-    source = xnu_root / "osfmk/vm/vm_kern.c"
-    if not source.is_file():
-        print(f"XNU source file not found: {source}", file=sys.stderr)
+    src = Path(sys.argv[1]).resolve() / "osfmk/vm/vm_kern.c"
+    if not src.is_file():
+        print(f"XNU source file not found: {src}", file=sys.stderr)
         return 2
 
-    text = source.read_text(encoding="utf-8")
+    text = src.read_text(encoding="utf-8")
     if FLAG not in text or ENTRY_GUARD not in text:
-        print("The first kmem fallback patch was not applied; refusing partial patch.", file=sys.stderr)
+        print("The first kmem fallback patch is missing; refusing partial edits.", file=sys.stderr)
         return 2
 
-    old_count = text.count(OLD)
-    new_count = text.count(NEW)
-    if new_count == 1 and old_count == 0:
-        print("DebXNU kmem random-slot fallback condition is already applied.")
+    func_count = text.count(FUNC_MARKER)
+    branch_count = text.count(NEW_BRANCH)
+    old_count = text.count(OLD_BRANCH)
+
+    if func_count == 1 and branch_count == 1 and old_count == 1:
+        print("Resident DebXNU kmem fallback is already applied.")
         return 0
-    if old_count != 1 or new_count != 0:
+
+    if func_count != 0 or branch_count != 0 or old_count != 1:
         print(
-            "Expected exactly one unmodified kmem_get_next_slot condition; "
-            f"found old={old_count}, new={new_count}.",
+            "Unexpected kmem source context; refusing patch "
+            f"(helper={func_count}, new_branch={branch_count}, old_branch={old_count}).",
             file=sys.stderr,
         )
         return 2
 
-    source.write_text(text.replace(OLD, NEW, 1), encoding="utf-8")
-    updated = source.read_text(encoding="utf-8")
-    if updated.count(NEW) != 1 or OLD in updated:
+    if text.count(FUNC_ANCHOR) != 1:
+        print("Expected exactly one kmem_get_nth_free_slot insertion point.", file=sys.stderr)
+        return 2
+
+    updated = text.replace(FUNC_ANCHOR, FUNC_TEXT + FUNC_ANCHOR[1:], 1)
+    updated = updated.replace(OLD_BRANCH, NEW_BRANCH, 1)
+
+    if updated.count(FUNC_MARKER) != 1 or updated.count(NEW_BRANCH) != 1:
         print("Post-patch verification failed.", file=sys.stderr)
         return 1
 
-    print("Applied exact-context DebXNU kmem random-slot fallback condition.")
+    src.write_text(updated, encoding="utf-8")
+    print("Applied resident, QEMU-only DebXNU kmem fallback.")
     return 0
 
 
