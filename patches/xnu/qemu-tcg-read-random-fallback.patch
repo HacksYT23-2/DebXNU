@@ -1,0 +1,18 @@
+diff --git a/osfmk/prng/prng_random.c b/osfmk/prng/prng_random.c
+--- a/osfmk/prng/prng_random.c
++++ b/osfmk/prng/prng_random.c
+@@ -420,6 +420,14 @@
+ void
+ read_random(void * buffer, u_int numbytes)
+ {
++	if (__improbable(!prng_ready)) {
++		boolean_t allow_early_random = FALSE;
++		if (PE_parse_boot_argn("debxnu_no_corecrypto",
++		    &allow_early_random, sizeof(allow_early_random)) && allow_early_random) {
++			read_erandom(buffer, numbytes);
++			return;
++		}
++	}
+ 	prng_funcs.refresh(prng_ctx);
+ 	read_random_generate(buffer, numbytes);
+ }

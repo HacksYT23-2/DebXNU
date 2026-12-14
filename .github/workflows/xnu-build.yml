@@ -10,6 +10,7 @@ on:
       - config/build.env.example
       - scripts/build-xnu-macos.sh
       - scripts/patch-xnu-kmem-crypto-fallback.py
+      - patches/xnu/qemu-tcg-read-random-fallback.patch
       - scripts/build-puredarwin-xnu-loader.sh
       - scripts/patch-puredarwin-xnu-loader.py
       - scripts/build-puredarwin-kc-tools.sh
