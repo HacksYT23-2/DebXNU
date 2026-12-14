@@ -19,9 +19,14 @@ on:
       - scripts/prepare-xnu-codesign-headers.sh
       - scripts/prepare-xnu-trustcache-headers.sh
       - patches/xnu/**
+      - patches/puredarwin-xnu-loader/**
       - tools/inspect-macho.py
       - docs/PUREDARWIN_XNU_LOADER_EVALUATION.md
       - docs/XNU_BOOT_HANDOFF_REQUIREMENTS.md
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
