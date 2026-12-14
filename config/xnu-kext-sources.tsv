@@ -1,0 +1,13 @@
+# Apple OSS source pins from macOS 15.5 release manifest.
+# This release lists XNU 11417.121.6, matching DebXNU's current XNU pin.
+# Format: repository<TAB>release-tag<TAB>tag-peeled-commit<TAB>role
+IOPCIFamily	IOPCIFamily-681.120.3	d72449764ff4f20db7393bf84caa27d12628058b	PCI bus and bridge family
+IOStorageFamily	IOStorageFamily-323	1b96f8f04b9dff4dc0277ac43625bf694e62c5aa	Storage framework
+IOATAFamily	IOATAFamily-264	0f3305f9578a44dabf94c38817f7e0c27592d88d	ATA controller family
+IOATAPIProtocolTransport	IOATAPIProtocolTransport-354	68a79001a3377f676a99d88ba3c3cadba751ace5	ATAPI transport
+IOHIDFamily	IOHIDFamily-2115.100.21	02b1f53c1188e0a9149570a238ba4cb8c524ca49	HID input framework
+IOGraphics	IOGraphics-599	4d3fd008c80d1414c9da8f02ea67d534b47158c2	Graphics family and framebuffer support
+IONetworkingFamily	IONetworkingFamily-185	975332a59d4d1bbf73444dba4d8d30b2942de9aa	Network framework
+IOAudioFamily	IOAudioFamily-600.2	50c0eadfd9b038b4df422ff519b1f6c9131021a3	Audio framework (later milestone)
+hfs	hfs-683.120.3	0d90b5c1924ce74cf865ff3e92f94c0cc98cd1bc	HFS filesystem and utilities
+msdosfs	msdosfs-747.120.3	29045ac865265c1d763c9b3e8c3c0774a87497ef	FAT filesystem and utilities
