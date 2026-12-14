@@ -3,13 +3,15 @@
 **Debxnu** is an x86_64 operating-system research project aiming to combine the
 XNU (Mach + BSD) kernel with a Debian-derived userland and package ecosystem.
 
-> **Status: early bring-up scaffold — not a bootable operating system yet.**
+> **Status: XNU reaches IOKit under QEMU, then panics because the ACPI platform expert is missing. Not a bootable operating system.**
 >
-> This repository does not contain Apple's XNU source, a working XNU bootloader,
-> a Darwin userspace, or a bootable installer. It contains a UEFI diagnostic,
-> isolated entry/transition probes, a data-only root filesystem skeleton, and
-> scripts to fetch and build upstream XNU on a supported macOS build host.
-> Do not install anything to a physical disk with this scaffold.
+> The repository builds a candidate UEFI loader, a pinned XNU 11417.121.6 kernel,
+> and a kernel-only collection. A captured QEMU run reaches the Darwin 24.5.0
+> banner, completes early VM/EFI initialization, and then panics in XNU's
+> `IOPanicPlatform` fallback because no matching ACPI `IOPlatformExpert` driver
+> is present. The collection has no boot-time KEXTs, no mounted root filesystem,
+> and no Darwin userspace. Do not install anything to a physical disk or EFI
+> System Partition. See [the ACPI platform bring-up blocker](docs/ACPI_PLATFORM_EXPERT_BRINGUP.md).
 
 ## Architecture target
 
@@ -261,11 +263,14 @@ XNU_KERNEL=/path/to/kernel.development make build-kernel-collection
 XNU_COLLECTION=build/kernel-collection/kernel make test-puredarwin-xnu-loader
 ```
 
-The QEMU run requires the loader's safe-destination serial marker before
-accepting the kernel-jump marker, then separately reports whether XNU banner
-or panic output appears. A jump marker alone does not prove XNU reached
-`pstart`; a panic is an early-startup result, not a usable OS. The QEMU test
-uses a temporary ESP and does not write to a physical disk or EFI partition.
+The QEMU test uses a temporary ESP and does not write to a physical disk or EFI
+partition. It validates the safe destination and kernel handoff, but a kernel
+banner is not a successful boot. The current captured run reaches XNU and
+panics in `IOPanicPlatform` because the collection lacks a matching ACPI
+platform expert. The previous CI smoke check was too permissive and reported
+that run as green; the test script has since been changed to fail on kernel
+panic/trap/reboot markers. The next strict CI result must be used to judge the
+QEMU boot attempt. See [ACPI platform expert bring-up](docs/ACPI_PLATFORM_EXPERT_BRINGUP.md).
 
 See [`docs/PUREDARWIN_XNU_LOADER_EVALUATION.md`](docs/PUREDARWIN_XNU_LOADER_EVALUATION.md)
 and [`docs/XNU_BOOT_HANDOFF_REQUIREMENTS.md`](docs/XNU_BOOT_HANDOFF_REQUIREMENTS.md)
