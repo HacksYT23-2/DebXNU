@@ -110,6 +110,19 @@ jobs:
           x/24gx $cursor
           printf "\\nDEBXNU_GDB: suspect callback entry near end of table\\n"
           x/6gx 0xffffff8001a65670
+          printf "\\nDEBXNU_GDB: now break at read_random()\\n"
+          hbreak *0xffffff8000cfdaf0
+          continue
+          printf "\\nDEBXNU_GDB: entered read_random()\\n"
+          info registers
+          printf "\\nDEBXNU_GDB: _prng_ready\\n"
+          x/gx 0xffffff80018c6118
+          printf "\\nDEBXNU_GDB: cckprng_funcs.refresh pointer (first read_random indirect call)\\n"
+          x/gx 0xffffff80018c6138
+          printf "\\nDEBXNU_GDB: cckprng_funcs.generate pointer\\n"
+          x/gx 0xffffff80018c6140
+          printf "\\nDEBXNU_GDB: read_random instructions\\n"
+          x/12i $pc
           detach
           quit
           GDB
