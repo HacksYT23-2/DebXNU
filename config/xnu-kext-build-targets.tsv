@@ -12,3 +12,4 @@ IOAudioFamily	IOAudioFamily	Deployment
 hfs	kext	Release
 hfs	encodings-kext	Release
 msdosfs	msdosfs.kext	Release
+# Re-run source-target inventory after migrating x86_64 builds to the macOS 15 Apple Silicon runner.
