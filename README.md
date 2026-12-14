@@ -57,7 +57,9 @@ debxnu/
 │   ├── ROADMAP.md
 │   ├── SAFETY.md
 │   ├── ROOTFS.md
-│   └── XNU_SOURCE.md
+│   ├── XNU_SOURCE.md
+│   ├── XNU_BOOT_HANDOFF_REQUIREMENTS.md
+│   └── PUREDARWIN_XNU_LOADER_EVALUATION.md
 ├── scripts/
 │   ├── host-check.sh
 │   ├── install-debian-tools.sh
