@@ -1,0 +1,118 @@
+name: DebXNU QEMU HMP stack diagnostic
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['boot/xnu-kernel-collection-and-handoff']
+    paths:
+      - .github/workflows/qemu-hmp-stack-diagnostic.yml
+      - tools/qemu-monitor-probe.py
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: debxnu-qemu-hmp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hmp-stack-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out DebXNU
+        uses: actions/checkout@v4
+
+      - name: Install QEMU and OVMF
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf python3
+
+      - name: Download exact patched kernel-only collection
+        uses: actions/download-artifact@v4
+        with:
+          name: debxnu-xnu-kernel-only-collection
+          path: build/kernel-collection
+          run-id: 49354257652
+          repository: HacksYT23-2/DebXNU
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download matching candidate UEFI loader
+        uses: actions/download-artifact@v4
+        with:
+          name: debxnu-puredarwin-xnu-loader-candidate
+          path: build/xnu-loader
+          run-id: 49354257652
+          repository: HacksYT23-2/DebXNU
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run Coffee Lake-H profile and dump live startup-entry table
+        env:
+          QEMU_CPU: "Skylake-Client,family=6,model=158,stepping=10,vendor=GenuineIntel"
+          QEMU_MEMORY: "4096M"
+          QEMU_BOOT_ARGS: "-v debug=0x219 keepsyms=1 serial=3 gopconsole=1 debxnu_no_corecrypto=1"
+        run: |
+          set -euo pipefail
+          LOG="$GITHUB_WORKSPACE/build/logs/qemu-hmp-stack"
+          TMP="$(mktemp -d)"
+          mkdir -p "$LOG" "$TMP/esp/EFI/BOOT"
+          install -m 0644 build/xnu-loader/BOOTX64.EFI "$TMP/esp/EFI/BOOT/BOOTX64.EFI"
+          install -m 0644 build/kernel-collection/kernel "$TMP/esp/EFI/BOOT/kernel"
+          printf '%s\n' "$QEMU_BOOT_ARGS" > "$TMP/esp/EFI/BOOT/boot-args.txt"
+
+          OVMF_CODE="/usr/share/OVMF/OVMF_CODE_4M.fd"
+          OVMF_VARS="/usr/share/OVMF/OVMF_VARS_4M.fd"
+          test -s "$OVMF_CODE"
+          test -s "$OVMF_VARS"
+          cp "$OVMF_VARS" "$TMP/OVMF_VARS.fd"
+
+          SOCKET="$TMP/qemu-monitor.sock"
+          set +e
+          timeout --signal=TERM --kill-after=5s 100s \
+            qemu-system-x86_64 \
+              -machine q35,accel=tcg \
+              -cpu "$QEMU_CPU" \
+              -smp 1 \
+              -m "$QEMU_MEMORY" \
+              -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" \
+              -drive "if=pflash,format=raw,file=$TMP/OVMF_VARS.fd" \
+              -drive "format=raw,file=fat:rw:$TMP/esp" \
+              -boot order=c \
+              -serial "file:$LOG/serial.log" \
+              -monitor "unix:$SOCKET,server,nowait" \
+              -display none \
+              -no-reboot -no-shutdown \
+              -d guest_errors,cpu_reset,int -D "$LOG/qemu-debug.log" \
+              >"$LOG/qemu.log" 2>&1 &
+          QEMU_PID=$!
+
+          python3 tools/qemu-monitor-probe.py \
+            --socket "$SOCKET" \
+            --output "$LOG/qemu-monitor.log" \
+            --duration 95 \
+            --interval 0.5 \
+            --connect-timeout 20 \
+            --startup-entry-address 0xffffff8001a65670 \
+            --startup-entry-cur-address 0xffffff80019c8818 || true
+
+          wait "$QEMU_PID"
+          QEMU_STATUS=$?
+          set -e
+          echo "QEMU exit status: $QEMU_STATUS"
+          echo "QEMU monitor log: $LOG/qemu-monitor.log"
+          echo "QEMU serial log: $LOG/serial.log"
+          echo "QEMU debug log: $LOG/qemu-debug.log"
+          grep -nEi 'i386_init|Darwin Kernel Version|DEBXNU: corecrypto absent|panic|trap|jumping to kernel' "$LOG/serial.log" | tail -n 100 || true
+          if [[ -s "$LOG/qemu-monitor.log" ]]; then
+            grep -nEi 'RIP=|RBP=|Candidate return address|STACK AT RBP' "$LOG/qemu-monitor.log" | tail -n 80 || true
+          fi
+
+      - name: Upload serial, exception, and stack logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debxnu-qemu-hmp-stack-diagnostic
+          path: build/logs/qemu-hmp-stack/
+          if-no-files-found: warn
+          retention-days: 14

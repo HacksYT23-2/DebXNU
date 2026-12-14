@@ -3,13 +3,15 @@
 **Debxnu** is an x86_64 operating-system research project aiming to combine the
 XNU (Mach + BSD) kernel with a Debian-derived userland and package ecosystem.
 
-> **Status: early bring-up scaffold — not a bootable operating system yet.**
+> **Status: XNU reaches IOKit under QEMU, then panics because the ACPI platform expert is missing. Not a bootable operating system.**
 >
-> This repository does not contain Apple's XNU source, a working XNU bootloader,
-> a Darwin userspace, or a bootable installer. It contains a UEFI diagnostic,
-> isolated entry/transition probes, a data-only root filesystem skeleton, and
-> scripts to fetch and build upstream XNU on a supported macOS build host.
-> Do not install anything to a physical disk with this scaffold.
+> The repository builds a candidate UEFI loader, a pinned XNU 11417.121.6 kernel,
+> and a kernel-only collection. A captured QEMU run reaches the Darwin 24.5.0
+> banner, completes early VM/EFI initialization, and then panics in XNU's
+> `IOPanicPlatform` fallback because no matching ACPI `IOPlatformExpert` driver
+> is present. The collection has no boot-time KEXTs, no mounted root filesystem,
+> and no Darwin userspace. Do not install anything to a physical disk or EFI
+> System Partition. See [the ACPI platform bring-up blocker](docs/ACPI_PLATFORM_EXPERT_BRINGUP.md).
 
 ## Architecture target
 
@@ -19,8 +21,8 @@ XNU (Mach + BSD) kernel with a Debian-derived userland and package ecosystem.
 - Intended userland: Debian-derived, but **not Linux binaries unchanged**
 - Package format goal: .deb metadata and dpkg-compatible package workflows,
   after a Darwin-compatible ABI/runtime exists
-- Initial hardware target: physical x86_64 PCs; development should begin
-  with a spare disk and recovery media, never the host's primary disk.
+- Initial validation target: QEMU q35 + OVMF; physical x86_64 PCs only after
+  repeatable emulator boots. Never use the host's primary disk for bring-up.
 
 ## Reality check: XNU is not a drop-in Linux kernel
 
@@ -57,7 +59,9 @@ debxnu/
 │   ├── ROADMAP.md
 │   ├── SAFETY.md
 │   ├── ROOTFS.md
-│   └── XNU_SOURCE.md
+│   ├── XNU_SOURCE.md
+│   ├── XNU_BOOT_HANDOFF_REQUIREMENTS.md
+│   └── PUREDARWIN_XNU_LOADER_EVALUATION.md
 ├── scripts/
 │   ├── host-check.sh
 │   ├── install-debian-tools.sh
@@ -69,6 +73,8 @@ debxnu/
 │   ├── prepare-xnu-availability.sh
 │   ├── build-xnu-macos.sh
 │   ├── build-uefi.sh
+│   ├── build-puredarwin-xnu-loader.sh
+│   ├── test-puredarwin-xnu-loader-qemu.sh
 │   ├── build-uefi-transition-probe.sh
 │   ├── build-rootfs.sh
 │   ├── test-macho-inspector.sh
@@ -129,7 +135,7 @@ cd debxnu
 ./scripts/fetch-xnu.sh
 ./scripts/fetch-availabilityversions.sh
 ./scripts/fetch-libdispatch.sh
-SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" ./scripts/build-xnu-macos.sh
+XNU_SLIDE=4 SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" ./scripts/build-xnu-macos.sh
 ~~~
 
 The build script prepares the matching XNU headers and `libfirehose_kernel`
@@ -150,7 +156,13 @@ make check-host
 make tools-debian       # requires sudo
 make fetch-xnu
 make build-xnu          # macOS + SDK only
-make build-uefi         # Ubuntu/Debian + GNU-EFI
+make build-uefi         # Ubuntu/Debian + GNU-EFI diagnostic
+make build-puredarwin-xnu-loader # pinned XNU UEFI loader candidate
+make build-puredarwin-kc-tools  # pinned MH_FILESET builder
+XNU_KERNEL=/path/to/kernel.development make build-kernel-collection
+XNU_COLLECTION=/path/to/kernel.collection make test-puredarwin-xnu-loader
+make build-puredarwin-xnu-loader # pinned third-party XNU loader candidate
+make test-puredarwin-xnu-loader XNU_KERNEL=/path/to/kernel.development
 make build-uefi-transition-probe
 make test-macho         # host-side Mach-O validation tests
 make test-xnu-entry     # QEMU: XNU 32-bit entry-contract probe
@@ -217,9 +229,57 @@ fresh kernel artifact's entry bytes, symbols and candidate low-memory segment
 layout. Treat those addresses as a loader hypothesis, not a proven
 physical-load contract.
 
+## Candidate XNU loader and kernel collection
+
+The development branch keeps Debxnu's original UEFI diagnostic separate and
+adds a candidate based on
+[PureDarwin/xnu-loader](https://github.com/PureDarwin/xnu-loader), pinned to
+`8295cd89c184785896d007d0554b398d22d8e32f` (BSD-3-Clause). The candidate is
+built with GNU-EFI/CMake and tested using a temporary FAT ESP under QEMU/OVMF.
+
+The pinned XNU workflow now requests static `SLIDE=4`. This shifts the linked
+kernel low aliases by 8 MiB and targets a low physical base of
+`0x00900000`, clear of the ACPI NVS range in the firmware map previously
+captured for bring-up. The loader keeps runtime `boot_args.kslide=0`, uses
+the image's actual low 32-bit alias as its physical destination, and refuses
+to proceed unless the full destination is covered by reclaimable UEFI memory.
+The final map at `ExitBootServices` still needs verification.
+
+A separate pinned builder,
+[PureDarwin/kc-tools](https://github.com/PureDarwin/kc-tools) at
+`05e5ed6a42533cfc4330559484e74b6dedeae51e` (BSD-3-Clause), creates a
+kernel-only `MH_FILESET` collection from the exact XNU build. The host-side
+`tools/inspect-kernel-collection.py` validates its fileset header,
+`com.apple.kernel` entry, chained-fixups command, entry point and low
+physical alias. This first collection intentionally has **no boot-time kexts**;
+it exercises XNU's fileset path but is not a complete hardware boot image.
+
+Local build sequence after the pinned XNU artifact is available:
+
+```bash
+make build-puredarwin-xnu-loader
+make build-puredarwin-kc-tools
+XNU_KERNEL=/path/to/kernel.development make build-kernel-collection
+XNU_COLLECTION=build/kernel-collection/kernel make test-puredarwin-xnu-loader
+```
+
+The QEMU test uses a temporary ESP and does not write to a physical disk or EFI
+partition. It validates the safe destination and kernel handoff, but a kernel
+banner is not a successful boot. The current captured run reaches XNU and
+panics in `IOPanicPlatform` because the collection lacks a matching ACPI
+platform expert. The previous CI smoke check was too permissive and reported
+that run as green; the test script has since been changed to fail on kernel
+panic/trap/reboot markers. The next strict CI result must be used to judge the
+QEMU boot attempt. See [ACPI platform expert bring-up](docs/ACPI_PLATFORM_EXPERT_BRINGUP.md).
+
+See [`docs/PUREDARWIN_XNU_LOADER_EVALUATION.md`](docs/PUREDARWIN_XNU_LOADER_EVALUATION.md)
+and [`docs/XNU_BOOT_HANDOFF_REQUIREMENTS.md`](docs/XNU_BOOT_HANDOFF_REQUIREMENTS.md)
+for the source-backed ABI, slide and handoff constraints.
+The required boot-time driver layers and minimum Darwin root filesystem are tracked in [`docs/BOOT_KEXTS_AND_ROOTFS_PLAN.md`](docs/BOOT_KEXTS_AND_ROOTFS_PLAN.md). PureDarwin's current driver manifest targets XNU 12377 and must not be treated as binary-compatible with Debxnu's XNU 11417 kernel.
+
 ## Upstream
 
 - XNU: https://github.com/apple-oss-distributions/xnu
 - XNU build instructions: https://github.com/apple-oss-distributions/xnu/blob/main/README.md
 
-See `docs/BOOT_CHAIN.md` before attempting any physical boot work.
+See `docs/BOOT_CHAIN.md` and `docs/XNU_BOOT_HANDOFF_REQUIREMENTS.md` before attempting any physical boot work.

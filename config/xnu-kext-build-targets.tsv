@@ -1,0 +1,19 @@
+# Apple OSS macOS 15.5 / XNU 11417.121.6 project targets
+# Format: repository<TAB>Xcode target<TAB>configuration
+# This stage compiles source projects only; it does not link a bootable KC.
+IOPCIFamily	IOPCIFamily	Deployment
+IOStorageFamily	IOStorageFamily	Release
+IOATAFamily	IOATAFamily	Deployment
+IOATAPIProtocolTransport	IOATAPIProtocolTransport	Deployment
+IOHIDFamily	IOHIDFamily	Development
+IOGraphics	IOGraphicsFamily	Deployment
+IONetworkingFamily	IONetworkingFamily	Development
+IOAudioFamily	IOAudioFamily	Deployment
+hfs	kext	Release
+hfs	encodings-kext	Release
+msdosfs	msdosfs.kext	Release
+# Re-run source-target inventory after migrating x86_64 builds to the macOS 15 Apple Silicon runner.
+
+# Archival Apple OSS x86 platform components. These are build probes, not compatibility claims.
+IOACPIFamily	IOACPIFamily	Deployment
+AppleAPIC	AppleAPIC	Deployment

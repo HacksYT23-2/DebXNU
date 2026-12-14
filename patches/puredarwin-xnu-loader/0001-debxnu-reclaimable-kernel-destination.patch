@@ -1,0 +1,134 @@
+diff --git a/src/main.c b/src/main.c
+--- a/src/main.c
++++ b/src/main.c
+@@ -233,4 +233,97 @@ EFI_STATUS AllocKernelMemRegion(AppContext *ctx, UINT64 span_bytes, UINT64 virt_
+ #endif
+ }
+ 
++/*
++ * Debxnu must not copy XNU over ACPI NVS, runtime memory, MMIO, or other
++ * reserved firmware ranges after ExitBootServices. The kernel's early x86
++ * relocation path supports a runtime kslide in 2 MiB increments. Inspect
++ * the current UEFI map and accept only ConventionalMemory and BootServices
++ * ranges, which become reclaimable after a successful ExitBootServices.
++ *
++ * This is a preflight check, not a substitute for the kernel's final memory
++ * map accounting. A missing/ambiguous descriptor fails closed.
++ */
++static BOOLEAN xnu_destination_range_reclaimable(
++    AppContext *ctx,
++    EFI_PHYSICAL_ADDRESS range_start,
++    UINT64 range_size)
++{
++  UINTN map_size = 0;
++  UINTN map_key = 0;
++  UINTN descriptor_size = 0;
++  UINT32 descriptor_version = 0;
++  EFI_MEMORY_DESCRIPTOR *map = NULL;
++  EFI_STATUS status;
++  BOOLEAN safe = FALSE;
++
++  if (!ctx || !ctx->bs || range_size == 0 ||
++      range_start > (~(UINT64)0) - range_size)
++    return FALSE;
++
++  status = uefi_call_wrapper(ctx->bs->GetMemoryMap, 5,
++      &map_size, NULL, &map_key, &descriptor_size, &descriptor_version);
++  if (status != EFI_BUFFER_TOO_SMALL ||
++      descriptor_size < sizeof(EFI_MEMORY_DESCRIPTOR) ||
++      descriptor_size > ((~(UINTN)0) / 16) ||
++      map_size > (~(UINTN)0) - descriptor_size * 16)
++    return FALSE;
++
++  map_size += descriptor_size * 16;
++  status = app_alloc_pool(ctx, map_size, (VOID **)&map);
++  if (EFI_ERROR(status) || !map)
++    return FALSE;
++
++  status = uefi_call_wrapper(ctx->bs->GetMemoryMap, 5,
++      &map_size, map, &map_key, &descriptor_size, &descriptor_version);
++  if (EFI_ERROR(status) ||
++      descriptor_size < sizeof(EFI_MEMORY_DESCRIPTOR) ||
++      map_size % descriptor_size != 0)
++    goto out;
++
++  {
++    UINT64 cursor = range_start;
++    UINT64 range_end = range_start + range_size;
++    UINTN count = map_size / descriptor_size;
++
++    while (cursor < range_end) {
++      BOOLEAN found = FALSE;
++
++      for (UINTN i = 0; i < count; i++) {
++        EFI_MEMORY_DESCRIPTOR *d =
++            (EFI_MEMORY_DESCRIPTOR *)((UINT8 *)map + i * descriptor_size);
++        UINT64 bytes;
++        UINT64 descriptor_end;
++
++        if (d->NumberOfPages > ((~(UINT64)0) >> EFI_PAGE_SHIFT))
++          continue;
++        bytes = d->NumberOfPages << EFI_PAGE_SHIFT;
++        if (d->PhysicalStart > (~(UINT64)0) - bytes)
++          continue;
++        descriptor_end = d->PhysicalStart + bytes;
++
++        if (d->PhysicalStart > cursor || descriptor_end <= cursor)
++          continue;
++
++        if (d->Type != EfiConventionalMemory &&
++            d->Type != EfiBootServicesCode &&
++            d->Type != EfiBootServicesData)
++          goto out;
++
++        cursor = descriptor_end < range_end ? descriptor_end : range_end;
++        found = TRUE;
++        break;
++      }
++
++      if (!found)
++        goto out;
++    }
++  }
++
++  safe = TRUE;
++
++out:
++  app_free_pool(ctx, map);
++  return safe;
++}
++
+ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
+@@ -316,4 +409,32 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
+ 
+   }
+ 
++  {
++    UINT64 image_low = 0, image_high = 0;
++    UINT64 destination, destination_end;
++    status = macho_compute_vm_range_pub(&image_info, &image_low, &image_high);
++    destination = (UINT64)(UINT32)image_low + ctx.kslide;
++    if (EFI_ERROR(status) || image_high <= image_low ||
++        destination > (~(UINT64)0) - (image_high - image_low)) {
++      log_error(L"invalid XNU destination span\r\n");
++      file_free(&ctx, &kernel);
++      return EFI_COMPROMISED_DATA;
++    }
++    destination_end = destination + (image_high - image_low);
++    serial_trace((CONST CHAR8 *)"XNU destination start", destination);
++    serial_trace((CONST CHAR8 *)"XNU destination end", destination_end);
++    if (destination_end > XNU_BOOTINFO_BASE ||
++        !xnu_destination_range_reclaimable(&ctx, destination,
++                                           image_high - image_low)) {
++      serial_mark((CONST CHAR8 *)"FATAL unsafe XNU destination; handoff aborted");
++      log_error(L"XNU destination [0x%lx,0x%lx) is not fully reclaimable; refusing overwrite\r\n",
++                destination, destination_end);
++      file_free(&ctx, &kernel);
++      return EFI_UNSUPPORTED;
++    }
++    serial_mark((CONST CHAR8 *)"XNU destination passed UEFI map check");
++    log_info(L"XNU destination [0x%lx,0x%lx) passed UEFI reclaimability check\r\n",
++             destination, destination_end);
++  }
++
+ #if !defined(__aarch64__)

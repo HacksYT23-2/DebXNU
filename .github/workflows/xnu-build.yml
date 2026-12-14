@@ -3,12 +3,18 @@ name: XNU x86_64 development build
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'boot/**']
     paths:
       - .github/workflows/xnu-build.yml
       - Makefile
       - config/build.env.example
       - scripts/build-xnu-macos.sh
+      - scripts/patch-xnu-kmem-crypto-fallback.py
+      - scripts/build-puredarwin-xnu-loader.sh
+      - scripts/patch-puredarwin-xnu-loader.py
+      - scripts/build-puredarwin-kc-tools.sh
+      - scripts/build-kernel-collection.sh
+      - scripts/test-puredarwin-xnu-loader-qemu.sh
       - scripts/fetch-xnu.sh
       - scripts/fetch-availabilityversions.sh
       - scripts/fetch-libdispatch.sh
@@ -17,7 +23,17 @@ on:
       - scripts/prepare-xnu-codesign-headers.sh
       - scripts/prepare-xnu-trustcache-headers.sh
       - patches/xnu/**
+      - patches/puredarwin-xnu-loader/**
       - tools/inspect-macho.py
+      - tools/inspect-xnu-low-alias.py
+      - tools/inspect-kernel-collection.py
+      - tools/inspect-kernel-collection.py
+      - docs/PUREDARWIN_XNU_LOADER_EVALUATION.md
+      - docs/XNU_BOOT_HANDOFF_REQUIREMENTS.md
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -56,7 +72,7 @@ jobs:
           SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" scripts/prepare-xnu-build-deps.sh
 
       - name: Build XNU x86_64 DEVELOPMENT
-        run: RC_DARWIN_KERNEL_VERSION=24.5.0 XNU_AVAILABILITY_PL="$GITHUB_WORKSPACE/third_party/AvailabilityVersions/availability.pl" SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" make build-xnu
+        run: XNU_SLIDE=4 RC_DARWIN_KERNEL_VERSION=24.5.0 XNU_AVAILABILITY_PL="$GITHUB_WORKSPACE/third_party/AvailabilityVersions/availability.pl" SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" make build-xnu
 
       - name: Verify kernel artifact
         run: |
@@ -65,10 +81,11 @@ jobs:
           file "$kernel"
           shasum -a 256 "$kernel"
 
-      - name: Validate XNU Mach-O image and entry point
+      - name: Validate XNU Mach-O image, entry point and static low alias
         run: |
           kernel="third_party/xnu/BUILD/obj/DEVELOPMENT_X86_64/kernel.development"
           python3 tools/inspect-macho.py "$kernel"
+          python3 tools/inspect-xnu-low-alias.py --expect-low32-base 0x900000 --max-low32-end 0x2800000 "$kernel"
 
       - name: Upload kernel build artifact
         uses: actions/upload-artifact@v4
@@ -77,3 +94,154 @@ jobs:
           path: third_party/xnu/BUILD/obj/DEVELOPMENT_X86_64/kernel.development
           if-no-files-found: error
           retention-days: 7
+
+  build-loader-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out Debxnu
+        uses: actions/checkout@v4
+
+      - name: Install GNU-EFI and CMake
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake gnu-efi
+
+      - name: Build patched PureDarwin x86_64 UEFI loader candidate
+        run: make build-puredarwin-xnu-loader
+
+      - name: Verify candidate PE image and pinned provenance
+        run: |
+          file build/xnu-loader/BOOTX64.EFI
+          grep -Fq "8295cd89c184785896d007d0554b398d22d8e32f" build/xnu-loader/SOURCE_REVISION.txt
+          grep -Fq "BSD-3-Clause" build/xnu-loader/SOURCE_REVISION.txt
+          test -s build/xnu-loader/THIRD_PARTY_LICENSE
+
+      - name: Upload candidate EFI loader and license
+        uses: actions/upload-artifact@v4
+        with:
+          name: debxnu-puredarwin-xnu-loader-candidate
+          path: |
+            build/xnu-loader/BOOTX64.EFI
+            build/xnu-loader/THIRD_PARTY_LICENSE
+            build/xnu-loader/SOURCE_REVISION.txt
+          if-no-files-found: error
+          retention-days: 14
+
+  build-kc-tools:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out Debxnu
+        uses: actions/checkout@v4
+
+      - name: Install CMake and compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake
+
+      - name: Build pinned PureDarwin kc-builder
+        run: make build-puredarwin-kc-tools
+
+      - name: Verify kc-builder and source provenance
+        run: |
+          file build/kc-tools/kc-builder
+          grep -Fq "05e5ed6a42533cfc4330559484e74b6dedeae51e" build/kc-tools/SOURCE_REVISION.txt
+          grep -Fq "BSD-3-Clause" build/kc-tools/SOURCE_REVISION.txt
+          test -s build/kc-tools/THIRD_PARTY_LICENSE
+
+      - name: Upload pinned kc-builder
+        uses: actions/upload-artifact@v4
+        with:
+          name: debxnu-puredarwin-kc-tools
+          path: |
+            build/kc-tools/kc-builder
+            build/kc-tools/THIRD_PARTY_LICENSE
+            build/kc-tools/SOURCE_REVISION.txt
+          if-no-files-found: error
+          retention-days: 14
+
+  build-kernel-collection:
+    needs: [build-xnu, build-kc-tools]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out Debxnu
+        uses: actions/checkout@v4
+
+      - name: Download XNU kernel
+        uses: actions/download-artifact@v4
+        with:
+          name: xnu-x86_64-development
+          path: build/xnu-artifact
+
+      - name: Download pinned kc-builder
+        uses: actions/download-artifact@v4
+        with:
+          name: debxnu-puredarwin-kc-tools
+          path: build/kc-tools
+
+      - name: Build and validate kernel-only MH_FILESET
+        env:
+          XNU_KERNEL: ${{ github.workspace }}/build/xnu-artifact/kernel.development
+          KC_BUILDER: ${{ github.workspace }}/build/kc-tools/kc-builder
+          XNU_EXPECT_LOW32_BASE: "0x900000"
+          XNU_MAX_LOW32_END: "0x2800000"
+        run: make build-kernel-collection
+
+      - name: Upload kernel-only collection
+        uses: actions/upload-artifact@v4
+        with:
+          name: debxnu-xnu-kernel-only-collection
+          path: |
+            build/kernel-collection/kernel
+            build/kernel-collection/kc-builder.log
+            build/kernel-collection/SOURCE_REVISION.txt
+          if-no-files-found: error
+          retention-days: 14
+  qemu-xnu-loader-smoke:
+    needs: [build-kernel-collection, build-loader-candidate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out Debxnu
+        uses: actions/checkout@v4
+
+      - name: Install QEMU and OVMF
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf python3
+
+      - name: Download validated kernel-only collection
+        uses: actions/download-artifact@v4
+        with:
+          name: debxnu-xnu-kernel-only-collection
+          path: build/kernel-collection
+
+      - name: Download candidate UEFI loader
+        uses: actions/download-artifact@v4
+        with:
+          name: debxnu-puredarwin-xnu-loader-candidate
+          path: build/xnu-loader
+
+      - name: Boot kernel-only MH_FILESET in QEMU/OVMF
+        env:
+          XNU_COLLECTION: ${{ github.workspace }}/build/kernel-collection/kernel
+          QEMU_TIMEOUT_SECONDS: "90"
+          QEMU_MEMORY: "4096M"
+          QEMU_CPU: "Skylake-Client,family=6,model=158,stepping=10,vendor=GenuineIntel"
+          QEMU_SMP: "1"
+          QEMU_DEBUG_FLAGS: "guest_errors,cpu_reset,int"
+          QEMU_BOOT_ARGS: "-v debug=0x219 keepsyms=1 serial=3 gopconsole=1 debxnu_no_corecrypto=1"
+        run: make test-puredarwin-xnu-loader
+
+      - name: Upload candidate-loader QEMU logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debxnu-puredarwin-loader-qemu-logs
+          path: build/logs/puredarwin-xnu-loader/
+          if-no-files-found: warn
+          retention-days: 14
+
+

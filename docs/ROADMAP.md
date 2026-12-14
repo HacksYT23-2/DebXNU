@@ -17,7 +17,17 @@
 - [x] Harden Mach-O load-command and segment bounds validation
 - [x] Inspect the fresh pinned XNU artifact's symbols, entry bytes and candidate low-memory segment layout
 - [x] Test an isolated UEFI long-mode-to-legacy-protected-mode transition in QEMU/OVMF (run 49104953631)
-- [ ] Verify complete XNU image/kernel-collection requirements and exact segment relocation/loading rules
+- [x] Identify and pin a candidate x86_64 UEFI loader; compare its boot_args ABI with pinned XNU (docs/PUREDARWIN_XNU_LOADER_EVALUATION.md)
+- [x] Pin PureDarwin kc-tools and add a kernel-only MH_FILESET build path
+- [x] Add structural validation for the kernel collection and low physical alias
+- [x] Add static XNU slide selection to the macOS build script
+- [ ] Build XNU with static SLIDE=4 in CI and verify the 0x00900000 low alias
+- [ ] Build the patched loader and kc-builder in CI
+- [ ] Generate and validate the kernel-only XNU 11417 collection in CI
+- [ ] Boot the kernel-only collection in QEMU and record the loader/XNU serial output
+- [x] Document the boot-time kext and minimum rootfs requirements (docs/BOOT_KEXTS_AND_ROOTFS_PLAN.md)
+- [ ] Add the matching boot-time kext set and validate its dependencies
+- [ ] Verify complete XNU image/kernel-collection requirements and exact segment relocation/loading rules (design gate: docs/XNU_BOOT_HANDOFF_REQUIREMENTS.md)
 - [ ] Choose target PC motherboard/firmware and inventory CPU, chipset, storage, GPU, NIC
 - [ ] Map XNU platform assumptions to the chosen PC
 - [ ] Design production page tables and memory-map reservations from the final UEFI memory map

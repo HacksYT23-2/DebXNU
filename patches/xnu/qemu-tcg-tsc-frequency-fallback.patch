@@ -1,0 +1,25 @@
+diff --git a/osfmk/i386/tsc.c b/osfmk/i386/tsc.c
+--- a/osfmk/i386/tsc.c
++++ b/osfmk/i386/tsc.c
+@@ -203,6 +203,19 @@
+ 		}
+ 
+-		assert(N != 0);
+-		assert(M != 1);
++		/*
++		 * CPUID leaf 0x15 may be absent under emulators such as QEMU TCG.
++		 * Avoid a divide-by-zero and prefer a measured TSC frequency
++		 * supplied by the bootloader in /efi/platform.
++		 */
++		if (N == 0 || M == 0) {
++			N = 1;
++			M = 1;
++		}
+ 		tscFreq = refFreq * N / M;
++		if (tsc_leafp->numerator == 0 || tsc_leafp->denominator == 0) {
++			uint64_t measured_tsc_freq = EFI_get_frequency("TSCFrequency");
++			if (measured_tsc_freq != 0) {
++				tscFreq = measured_tsc_freq;
++			}
++		}
+ 		busFreq = tscFreq;              /* bus is APIC frequency */

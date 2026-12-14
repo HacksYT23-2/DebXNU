@@ -6,7 +6,7 @@ status = "bring-up-scaffold"
 [target]
 architecture = "x86_64"
 firmware = "UEFI"
-initial_hardware = "physical"
+initial_hardware = "QEMU q35 + OVMF first; generic physical x86_64 later"
 
 [kernel]
 name = "XNU"

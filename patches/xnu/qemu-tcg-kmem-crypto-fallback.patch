@@ -1,0 +1,32 @@
+diff --git a/osfmk/vm/vm_kern.c b/osfmk/vm/vm_kern.c
+--- a/osfmk/vm/vm_kern.c
++++ b/osfmk/vm/vm_kern.c
+@@ -98,4 +98,6 @@
+ #include <os/hash.h>
+ #include <kern/zalloc_internal.h>
+ #include <libkern/crypto/rand.h>
++#include <libkern/crypto/crypto_internal.h>
++#include <pexpert/pexpert.h>
+ 
+@@ -2810,9 +2810,21 @@
+ /*
+  * This is done during EARLY_BOOT as it needs the corecrypto module to be
+  * set up.
+  */
++static boolean_t kmem_crypto_fallback_enabled = FALSE;
++
+ __startup_func
+ static void
+ kmem_crypto_init(void)
+ {
++	if (g_crypto_funcs == NULL) {
++		boolean_t allow_fallback = FALSE;
++		if (PE_parse_boot_argn("debxnu_no_corecrypto", &allow_fallback, sizeof(allow_fallback)) && allow_fallback) {
++			kmem_crypto_fallback_enabled = TRUE;
++			kprintf("DEBXNU: corecrypto absent; kmem randomized slot selection uses early_random (QEMU bring-up only)\\n");
++			return;
++		}
++		panic("kmem_crypto_init: corecrypto provider not registered");
++	}
++
+ 	vm_size_t ctx_size = crypto_random_kmem_ctx_size();

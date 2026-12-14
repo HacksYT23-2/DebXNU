@@ -2,7 +2,7 @@
 
 ## Current status
 
-**The repository has a UEFI diagnostic plus two tested entry-state probes, but no XNU loader or bootable XNU image.** The diagnostic checks GOP and the UEFI memory map, statically checks the pinned XNU x86 `boot_args` size/revision, and validates Mach-O load-command, section-table, segment, and `LC_UNIXTHREAD` entry-point bounds for an optional kernel file. It returns to firmware without loading or starting the kernel.
+**The production boot path is not implemented and Debxnu is not bootable.** The repository has a UEFI diagnostic plus two tested entry-state probes. The development branch now contains a pinned PureDarwin x86_64 UEFI loader candidate, a pinned `kc-tools` kernel-collection builder, a kernel-only `MH_FILESET` inspector, and a QEMU pipeline. That pipeline is being validated against XNU built with static `SLIDE=4`; no real XNU handoff has yet been confirmed. See [PUREDARWIN_XNU_LOADER_EVALUATION.md](PUREDARWIN_XNU_LOADER_EVALUATION.md) and the detailed gate in [XNU_BOOT_HANDOFF_REQUIREMENTS.md](XNU_BOOT_HANDOFF_REQUIREMENTS.md). The diagnostic checks GOP and the UEFI memory map, statically checks the pinned XNU x86 `boot_args` size/revision, and validates Mach-O load-command, section-table, segment, and `LC_UNIXTHREAD` entry-point bounds for an optional kernel file. It returns to firmware without loading or starting the kernel.
 
 Two isolated QEMU tests now pass in GitHub Actions run
 [49104953631](https://github.com/HacksYT23-2/DebXNU/actions/runs/49104953631):
@@ -73,6 +73,9 @@ with its kernel, boot arguments, device tree, stack, and page tables.
 - [x] Inspect the fresh XNU artifact and record observed segment/symbol layout.
 - [x] Test the 32-bit protected-mode entry preconditions in QEMU.
 - [x] Test a UEFI-to-legacy-protected-mode transition to a dummy entry in QEMU/OVMF.
+- [ ] Build XNU with static `SLIDE=4` and verify its low 32-bit alias starts at `0x00900000`.
+- [ ] Build a kernel-only `MH_FILESET` from the pinned XNU kernel and inspect its `com.apple.kernel` entry.
+- [ ] Run the pinned UEFI loader with that collection in QEMU and capture the complete serial log.
 - [ ] Verify actual XNU kernel-image/kernel-collection requirements and all segment relocation/loading rules.
 - [ ] Construct complete XNU `boot_args`, memory map, and device tree.
 - [ ] Implement the real Mach-O load and XNU handoff with reserved-memory checks.

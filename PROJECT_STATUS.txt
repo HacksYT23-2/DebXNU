@@ -1,6 +1,37 @@
 Debxnu 0.0.1-dev
 Target: x86_64 UEFI physical PCs
-Kernel: upstream Apple XNU (actual Mach + BSD)
-Status: fresh pinned XNU DEVELOPMENT artifact built and Mach-O validated successfully; host/Uefi Mach-O bounds checks pass; QEMU Multiboot probe validates XNU pstart CPU preconditions; UEFI/OVMF transition probe passed in GitHub Actions run 49104953631, exited Boot Services and reached a dummy legacy 32-bit protected-mode entry with paging and long mode off and the boot_args sentinel in EAX; UEFI diagnostic and Debian-format rootfs skeleton build successfully; NOT an XNU loader or bootable OS.
-Validation: make test-macho; make test-xnu-entry; make test-uefi-transition; make test-uefi; real-kernel inspection via make inspect-kernel XNU_KERNEL=/path/to/kernel.development.
-Next: verify XNU image/collection requirements and segment placement/relocation; implement complete boot_args, memory map, device tree and real Mach-O loading; boot XNU in QEMU; build Darwin-native userspace. No physical-disk installation is supported or tested.
+Kernel: upstream Apple XNU 11417.121.6 (actual Mach + BSD)
+
+Status (2026-12-14): the pinned XNU x86_64 DEVELOPMENT kernel builds and passes Mach-O/entry-point/low-alias validation. The PureDarwin UEFI loader candidate and kc-builder build successfully, and a kernel-only MH_FILESET collection passes structural validation. Under QEMU/OVMF with the Coffee Lake-H CPUID identity profile, the loader enters XNU, the kernel prints the Darwin 24.5.0 banner, completes VM/zone bootstrap and EFI runtime initialization, and reaches IOKit. The QEMU-only early-PRNG fallback is confirmed to run. XNU then panics in the built-in IOPanicPlatform fallback because no IOPlatformExpert driver is present for the ACPI platform. The kernel collection still contains only com.apple.kernel and no boot-time KEXTs. This is NOT a bootable OS.
+
+Current QEMU result: GitHub Actions run 49361678442 (run #56) has a green workflow status only because the prior smoke script accepted a panic as evidence that XNU output was observed. The captured serial log shows:
+  panic(cpu 0 caller ...): Unable to find driver for this platform: "ACPI". @IOPlatformExpert.cpp:2352
+The smoke validator has since been corrected to fail on a kernel panic, trap, triple fault, or reboot marker. The next run will report this as a failure, not a boot pass.
+
+QEMU-only kernel compatibility work:
+- TSC fallback for missing CPUID 0x15 ratio under TCG.
+- kmem fallback if the corecrypto provider KEXT is absent.
+- read_random fallback to XNU's early PRNG only when debxnu_no_corecrypto=1 is explicitly passed.
+These are diagnostic-only. They do not provide production cryptography/entropy and must not be used for physical boot or real data.
+
+Driver source build (workflow run 49368679772, #8): 13 targets were attempted against XNU 11417.121.6 headers. IOATAFamily, HFSEncodings, msdosfs, IOACPIFamily, and AppleAPIC produced x86_64 KEXT bundles; eight targets failed (including IOPCIFamily, IOStorageFamily, IOATAPIProtocolTransport, IOHIDFamily, IOGraphics, IONetworkingFamily, IOAudioFamily, and HFS). The AppleAPIC and IOACPIFamily outputs are genuine source-built KEXT bundles, but their legacy KPI metadata and runtime compatibility have not been validated. None of these products has been loaded or linked into the kernel collection.
+
+Validation:
+- make test-macho
+- make test-xnu-entry
+- make test-uefi-transition
+- make test-uefi
+- make build-puredarwin-xnu-loader
+- make build-puredarwin-kc-tools
+- make build-kernel-collection
+- QEMU/OVMF XNU loader probe: Darwin banner reached; ACPI platform expert panic remains.
+
+Next:
+1. Compile-probe the pinned x86_64 AppleI386GenericPlatform source against XNU 11417.121.6 headers; preserve its APSL 2.0 notices and document the source revision.
+2. Port the fuller PureDarwin PDACPIPlatformExpert/uACPI path only after its XNU 12377 API dependencies are compared with 11417; a generic platform expert is not a substitute for ACPI AML/device enumeration.
+3. Resolve build/API gaps for PCI, storage, filesystem, and USB sources, then validate KEXT dependencies, KPI metadata, symbols, link order and fixups before building a complete KC.
+4. Boot past IOKit platform initialization, enumerate PCI/storage, mount a root filesystem, and verify read/write.
+5. Build a Darwin-compatible userspace (init, dyld, libSystem, shell, utilities, service/device management).
+6. Validate repeatable QEMU boots before any physical-machine trial.
+
+No physical-disk installation is supported or tested. Never write the prototype to a host disk or EFI System Partition.

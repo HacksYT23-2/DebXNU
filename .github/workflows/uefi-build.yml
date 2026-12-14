@@ -24,6 +24,10 @@ on:
       - scripts/test-macho-inspector.sh
       - userspace/**
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -59,7 +63,15 @@ jobs:
           test -s build/rootfs/etc/os-release
           test -s build/rootfs/etc/debxnu-release
           test -d build/rootfs/var/db/debxnu/pkg
+          test -d build/rootfs/System/Library/LaunchDaemons
+          test -d build/rootfs/System/Library/KernelCollections
+          test -d build/rootfs/Library/KernelCollections
+          test -d build/rootfs/usr/libexec
+          test -d build/rootfs/usr/lib/dyld
+          test -d build/rootfs/private/etc
+          test -d build/rootfs/private/var
           test ! -x build/rootfs/bin/sh
+          test ! -x build/rootfs/sbin/init
 
       - name: Build UEFI application
         run: make build-uefi
