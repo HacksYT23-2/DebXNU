@@ -54,6 +54,12 @@ def main() -> int:
     parser.add_argument("--interval", type=float, default=0.5)
     parser.add_argument("--connect-timeout", type=float, default=15.0)
     parser.add_argument(
+        "--startup-entry-address",
+        type=lambda value: int(value, 0),
+        default=None,
+        help="Address of the startup entry at which the previous QEMU build faulted.",
+    )
+    parser.add_argument(
         "--startup-entry-cur-address",
         type=lambda value: int(value, 0),
         default=None,
@@ -80,6 +86,16 @@ def main() -> int:
     with output.open("w", encoding="utf-8") as log:
         log.write("DebXNU QEMU monitor probe\n")
         log.write(f"Socket: {args.socket}\nDuration: {args.duration}s\n")
+                    if args.startup_entry_address is not None:
+                        try:
+                            entry = command(sock, f"x/6gx 0x{args.startup_entry_address:x}")
+                            log.write(
+                                f"=== FIXED STARTUP ENTRY AT 0x{args.startup_entry_address:x} ===\\n"
+                                f"{entry}\\n"
+                            )
+                        except (BrokenPipeError, ConnectionResetError, OSError, socket.timeout) as exc:
+                            log.write(f"Fixed startup-entry read failed: {exc}\\n")
+
         if args.startup_entry_cur_address is not None:
             log.write(
                 f"_startup_entry_cur address: 0x{args.startup_entry_cur_address:016x}\n"
