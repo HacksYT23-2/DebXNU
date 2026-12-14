@@ -1,0 +1,65 @@
+name: XNU 11417 source kext builds
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'boot/**']
+    paths:
+      - .github/workflows/xnu-kext-build.yml
+      - config/xnu-kext-sources.tsv
+      - config/xnu-kext-build-targets.tsv
+      - scripts/fetch-xnu-kext-sources.sh
+      - scripts/build-xnu-kexts-macos.sh
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-kext-sources:
+    runs-on: macos-15-intel
+    timeout-minutes: 120
+    steps:
+      - name: Check out Debxnu
+        uses: actions/checkout@v4
+
+      - name: Verify Xcode toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk macosx --show-sdk-path
+
+      - name: Fetch pinned XNU build dependencies
+        run: make fetch-xnu fetch-availabilityversions fetch-libdispatch
+
+      - name: Prepare the matching XNU 11417 SDK headers
+        env:
+          RC_DARWIN_KERNEL_VERSION: "24.5.0"
+          XNU_AVAILABILITY_PL: ${{ github.workspace }}/third_party/AvailabilityVersions/availability.pl
+        run: |
+          SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" make prepare-xnu-deps
+
+      - name: Fetch exact macOS 15.5 Apple OSS driver sources
+        run: bash scripts/fetch-xnu-kext-sources.sh
+
+      - name: Build pinned x86_64 source targets
+        env:
+          BUILD_JOBS: "4"
+          RC_DARWIN_KERNEL_VERSION: "24.5.0"
+        run: bash scripts/build-xnu-kexts-macos.sh
+
+      - name: Upload kext source build outputs and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debxnu-xnu-11417-kext-source-builds
+          path: |
+            build/xnu-kext-build/BUILD_STATUS.tsv
+            build/xnu-kext-build/PRODUCT_INVENTORY.txt
+            build/xnu-kext-build/products/
+            build/xnu-kext-build/logs/
+            build/third_party/apple-oss-kexts/SOURCE_REVISION.txt
+          if-no-files-found: warn
+          retention-days: 14
