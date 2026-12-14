@@ -64,11 +64,20 @@ structure or kernel image is correct.
 
 ## Boot-argument and low-memory constraints
 
-The pinned x86 `boot_args` ABI is 4096 bytes, version 2, revision 0. It
-contains 32-bit physical-address fields, including the kernel address/size,
-memory-map information, device-tree pointer/length, and EFI system-table
-address. Before handoff, the loader must verify the exact pinned C structure
-and every field it populates.
+The pinned x86 `boot_args` ABI is 4096 bytes and version 2. Revision 0 is the
+baseline; revision 1 is also supported and adds `KC_hdrs_vaddr`. The pinned
+`osfmk/i386/i386_init.c` reads that field when `Version >= 2` and `Revision >= 1`
+to identify the kernel-collection headers for slide/rebase handling. The
+candidate PureDarwin loader's x86 structure was compared field-by-field with
+the pinned `pexpert/pexpert/i386/boot.h` and matches its field order and types.
+This source-level comparison does not yet prove all populated values or device
+tree properties are correct at runtime.
+
+The structure contains 32-bit physical-address fields, including the kernel
+address/size, memory-map information, device-tree pointer/length, and EFI
+system-table address. Before handoff, the loader must verify every referenced
+physical range is below 4 GiB, correctly aligned, reserved, and represented
+consistently in the final map.
 
 Requirements:
 
