@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-.PHONY: help check-host tools-debian fetch-xnu fetch-availabilityversions fetch-libdispatch prepare-xnu-deps build-xnu build-uefi build-puredarwin-xnu-loader build-uefi-transition-probe test-macho test-uefi test-xnu-entry test-uefi-transition test-puredarwin-xnu-loader inspect-kernel build-rootfs inspect-hardware
+.PHONY: help check-host tools-debian fetch-xnu fetch-availabilityversions fetch-libdispatch prepare-xnu-deps build-xnu build-uefi build-puredarwin-xnu-loader build-puredarwin-kc-tools build-kernel-collection build-uefi-transition-probe test-macho test-uefi test-xnu-entry test-uefi-transition test-puredarwin-xnu-loader inspect-kernel build-rootfs inspect-hardware
 
 help:
 	@echo "Debxnu development targets:"
@@ -12,6 +12,8 @@ help:
 	@echo "  make build-xnu         Build XNU x86_64 (macOS + SDK only)"
 	@echo "  make build-uefi        Build the UEFI diagnostic loader (GNU-EFI)"
 	@echo "  make build-puredarwin-xnu-loader  Build pinned external XNU loader candidate (GNU-EFI/CMake)"
+	@echo "  make build-puredarwin-kc-tools     Build pinned PureDarwin kc-builder"
+	@echo "  make build-kernel-collection XNU_KERNEL=...  Build and inspect kernel-only MH_FILESET"
 	@echo "  make test-puredarwin-xnu-loader   Smoke-test candidate with XNU_KERNEL=... under QEMU/OVMF"
 	@echo "  make build-uefi-transition-probe  Build isolated UEFI long-mode exit test"
 	@echo "  make test-macho        Test the host-side Mach-O validator with valid and malformed fixtures"
@@ -51,6 +53,12 @@ build-puredarwin-xnu-loader:
 
 test-puredarwin-xnu-loader: build-puredarwin-xnu-loader
 	bash ./scripts/test-puredarwin-xnu-loader-qemu.sh
+
+build-puredarwin-kc-tools:
+	bash ./scripts/build-puredarwin-kc-tools.sh
+
+build-kernel-collection: build-puredarwin-kc-tools
+	bash ./scripts/build-kernel-collection.sh
 
 build-uefi-transition-probe:
 	./scripts/build-uefi-transition-probe.sh
