@@ -21,6 +21,7 @@ MAX_END="${XNU_MAX_LOW32_END:-0x2800000}"
     echo "Run: make build-puredarwin-kc-tools" >&2
     exit 2
 }
+chmod +x "$KC_BUILDER"
 
 python3 "$ROOT/tools/inspect-macho.py" "$XNU_KERNEL"
 mkdir -p "$OUT"
