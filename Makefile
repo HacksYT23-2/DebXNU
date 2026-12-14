@@ -57,7 +57,7 @@ test-puredarwin-xnu-loader: build-puredarwin-xnu-loader
 build-puredarwin-kc-tools:
 	bash ./scripts/build-puredarwin-kc-tools.sh
 
-build-kernel-collection: build-puredarwin-kc-tools
+build-kernel-collection:
 	bash ./scripts/build-kernel-collection.sh
 
 build-uefi-transition-probe:
