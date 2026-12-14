@@ -7,6 +7,7 @@ REPO_URL="https://github.com/PureDarwin/xnu-loader.git"
 SRC="${ROOT}/build/third_party/puredarwin-xnu-loader"
 BUILD="${ROOT}/build/puredarwin-xnu-loader"
 OUT="${ROOT}/build/xnu-loader"
+DEBXNU_PATCH="${ROOT}/patches/puredarwin-xnu-loader/0001-debxnu-reclaimable-kernel-destination.patch"
 GNU_EFI_DIR="${GNU_EFI_DIR:-/usr}"
 CMAKE_BIN="${CMAKE:-cmake}"
 JOBS="${BUILD_JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)}"
@@ -55,6 +56,16 @@ actual="$(git -C "$SRC" rev-parse HEAD)"
     echo "Pinned source mismatch: expected $PIN, got $actual" >&2
     exit 2
 }
+
+[[ -s "$DEBXNU_PATCH" ]] || {
+    echo "Debxnu integration patch is missing: $DEBXNU_PATCH" >&2
+    exit 2
+}
+git -C "$SRC" apply --check "$DEBXNU_PATCH"
+git -C "$SRC" apply "$DEBXNU_PATCH"
+git -C "$SRC" diff --check
+echo "Applied Debxnu runtime-slide and UEFI destination safety patch."
+git -C "$SRC" diff --stat
 
 "$CMAKE_BIN" -S "$SRC" -B "$BUILD" \
     -DCMAKE_BUILD_TYPE=Release \
