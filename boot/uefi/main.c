@@ -1,4 +1,5 @@
 #include <efi.h>
+#include <stddef.h>
 #include <efilib.h>
 #include <pexpert/i386/boot.h>
 
@@ -44,6 +45,20 @@ _Static_assert(sizeof(struct debxnu_section_64) == 80, "Mach-O 64 section layout
 _Static_assert(sizeof(boot_args) == 4096, "unexpected XNU x86 boot_args ABI size");
 _Static_assert(kBootArgsRevision == 0, "unexpected XNU x86 boot_args revision");
 _Static_assert(kBootArgsVersion == 2, "unexpected XNU x86 boot_args version");
+_Static_assert(sizeof(EfiMemoryRange) == 40, "unexpected XNU EfiMemoryRange ABI size");
+_Static_assert(sizeof(Boot_VideoV1) == 24, "unexpected XNU Boot_VideoV1 ABI size");
+_Static_assert(sizeof(Boot_Video) == 56, "unexpected XNU Boot_Video ABI size");
+_Static_assert(offsetof(boot_args, CommandLine) == 8, "unexpected boot_args CommandLine offset");
+_Static_assert(offsetof(boot_args, MemoryMap) == 1032, "unexpected boot_args MemoryMap offset");
+_Static_assert(offsetof(boot_args, MemoryMapDescriptorSize) == 1040, "unexpected boot_args MemoryMapDescriptorSize offset");
+_Static_assert(offsetof(boot_args, VideoV1) == 1048, "unexpected boot_args VideoV1 offset");
+_Static_assert(offsetof(boot_args, deviceTreeP) == 1072, "unexpected boot_args deviceTreeP offset");
+_Static_assert(offsetof(boot_args, kaddr) == 1080, "unexpected boot_args kaddr offset");
+_Static_assert(offsetof(boot_args, ksize) == 1084, "unexpected boot_args ksize offset");
+_Static_assert(offsetof(boot_args, efiRuntimeServicesPageStart) == 1088, "unexpected boot_args runtime page offset");
+_Static_assert(offsetof(boot_args, PhysicalMemorySize) == 1144, "unexpected boot_args PhysicalMemorySize offset");
+_Static_assert(offsetof(boot_args, Video) == 1192, "unexpected boot_args Video offset");
+_Static_assert(offsetof(boot_args, KC_hdrs_vaddr) == 1256, "unexpected boot_args KC_hdrs_vaddr offset");
 
 static EFI_SERIAL_IO_PROTOCOL *serial_io;
 
