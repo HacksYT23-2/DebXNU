@@ -17,7 +17,7 @@
 - [x] Harden Mach-O load-command and segment bounds validation
 - [x] Inspect the fresh pinned XNU artifact's symbols, entry bytes and candidate low-memory segment layout
 - [x] Test an isolated UEFI long-mode-to-legacy-protected-mode transition in QEMU/OVMF (run 49104953631)
-- [ ] Verify complete XNU image/kernel-collection requirements and exact segment relocation/loading rules
+- [ ] Verify complete XNU image/kernel-collection requirements and exact segment relocation/loading rules (design gate: docs/XNU_BOOT_HANDOFF_REQUIREMENTS.md)
 - [ ] Choose target PC motherboard/firmware and inventory CPU, chipset, storage, GPU, NIC
 - [ ] Map XNU platform assumptions to the chosen PC
 - [ ] Design production page tables and memory-map reservations from the final UEFI memory map
