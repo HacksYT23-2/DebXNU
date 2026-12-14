@@ -43,7 +43,7 @@ jobs:
         with:
           name: debxnu-puredarwin-xnu-loader-candidate
           path: build/xnu-loader
-          run-id: 49345974975
+          run-id: 49354257652
           repository: HacksYT23-2/DebXNU
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -92,7 +92,8 @@ jobs:
             --output "$LOG/qemu-monitor.log" \
             --duration 95 \
             --interval 0.5 \
-            --connect-timeout 20 || true
+            --connect-timeout 20 \
+            --startup-entry-cur-address 0xffffff80019c8818 || true
 
           wait "$QEMU_PID"
           QEMU_STATUS=$?
