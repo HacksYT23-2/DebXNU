@@ -219,6 +219,8 @@ fresh kernel artifact's entry bytes, symbols and candidate low-memory segment
 layout. Treat those addresses as a loader hypothesis, not a proven
 physical-load contract.
 
+See [`docs/XNU_BOOT_ARGS.md`](docs/XNU_BOOT_ARGS.md) for the pinned XNU `boot_args` field requirements, exact entry-state contract, memory-map format, and kernel-collection prerequisite. The UEFI build now checks key ABI sizes and offsets at compile time.
+
 ## Upstream
 
 - XNU: https://github.com/apple-oss-distributions/xnu
