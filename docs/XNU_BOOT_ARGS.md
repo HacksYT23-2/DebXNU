@@ -10,6 +10,7 @@ These notes are tied to the XNU revision pinned by Debxnu:
 - BSP entry: [`osfmk/x86_64/start.s`](https://github.com/apple-oss-distributions/xnu/blob/a1e26a70f38d1d7daa7b49b258e2f8538ad81650/osfmk/x86_64/start.s)
 - BSP initialization: [`osfmk/i386/i386_init.c`](https://github.com/apple-oss-distributions/xnu/blob/a1e26a70f38d1d7daa7b49b258e2f8538ad81650/osfmk/i386/i386_init.c)
 - VM/memory-map initialization: [`osfmk/i386/i386_vm_init.c`](https://github.com/apple-oss-distributions/xnu/blob/a1e26a70f38d1d7daa7b49b258e2f8538ad81650/osfmk/i386/i386_vm_init.c)
+- Startup-extension loading: [`libsa/bootstrap.cpp`](https://github.com/apple-oss-distributions/xnu/blob/a1e26a70f38d1d7daa7b49b258e2f8538ad81650/libsa/bootstrap.cpp)
 - Upstream build and kernelcache notes: [`README.md`](https://github.com/apple-oss-distributions/xnu/blob/a1e26a70f38d1d7daa7b49b258e2f8538ad81650/README.md)
 
 This is a source-derived checklist, not a complete Apple boot protocol specification.
