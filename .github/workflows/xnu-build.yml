@@ -23,6 +23,8 @@ on:
       - patches/xnu/**
       - patches/puredarwin-xnu-loader/**
       - tools/inspect-macho.py
+      - tools/inspect-xnu-low-alias.py
+      - tools/inspect-kernel-collection.py
       - tools/inspect-kernel-collection.py
       - docs/PUREDARWIN_XNU_LOADER_EVALUATION.md
       - docs/XNU_BOOT_HANDOFF_REQUIREMENTS.md
@@ -77,10 +79,11 @@ jobs:
           file "$kernel"
           shasum -a 256 "$kernel"
 
-      - name: Validate XNU Mach-O image and entry point
+      - name: Validate XNU Mach-O image, entry point and static low alias
         run: |
           kernel="third_party/xnu/BUILD/obj/DEVELOPMENT_X86_64/kernel.development"
           python3 tools/inspect-macho.py "$kernel"
+          python3 tools/inspect-xnu-low-alias.py --expect-low32-base 0x900000 --max-low32-end 0x2800000 "$kernel"
 
       - name: Upload kernel build artifact
         uses: actions/upload-artifact@v4
