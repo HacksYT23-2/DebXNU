@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-.PHONY: help check-host tools-debian fetch-xnu fetch-availabilityversions fetch-libdispatch prepare-xnu-deps build-xnu build-uefi build-uefi-transition-probe test-macho test-uefi test-xnu-entry test-uefi-transition inspect-kernel build-rootfs inspect-hardware
+.PHONY: help check-host tools-debian fetch-xnu fetch-availabilityversions fetch-libdispatch prepare-xnu-deps build-xnu build-uefi build-puredarwin-xnu-loader build-uefi-transition-probe test-macho test-uefi test-xnu-entry test-uefi-transition test-puredarwin-xnu-loader inspect-kernel build-rootfs inspect-hardware
 
 help:
 	@echo "Debxnu development targets:"
@@ -11,6 +11,8 @@ help:
 	@echo "  make prepare-xnu-deps  Build and stage XNU SDK dependencies (macOS + Xcode)"
 	@echo "  make build-xnu         Build XNU x86_64 (macOS + SDK only)"
 	@echo "  make build-uefi        Build the UEFI diagnostic loader (GNU-EFI)"
+	@echo "  make build-puredarwin-xnu-loader  Build pinned external XNU loader candidate (GNU-EFI/CMake)"
+	@echo "  make test-puredarwin-xnu-loader   Smoke-test candidate with XNU_KERNEL=... under QEMU/OVMF"
 	@echo "  make build-uefi-transition-probe  Build isolated UEFI long-mode exit test"
 	@echo "  make test-macho        Test the host-side Mach-O validator with valid and malformed fixtures"
 	@echo "  make test-xnu-entry    Test the pinned XNU 32-bit protected-mode entry contract in QEMU"
@@ -43,6 +45,12 @@ build-xnu:
 
 build-uefi:
 	./scripts/build-uefi.sh
+
+build-puredarwin-xnu-loader:
+	./scripts/build-puredarwin-xnu-loader.sh
+
+test-puredarwin-xnu-loader:
+	./scripts/test-puredarwin-xnu-loader-qemu.sh
 
 build-uefi-transition-probe:
 	./scripts/build-uefi-transition-probe.sh
