@@ -116,25 +116,27 @@ pinned source and produced artifact:
 - all memory reservations required for the kernel, boot arguments, device
   tree, page tables, stacks, firmware runtime services, and other payloads.
 
-The current candidate integration keeps static XNU `SLIDE=0` and uses
-runtime `boot_args.kslide = 0x800000` (8 MiB). The pinned
-`i386_vm_init.c` computes the runtime slide from
-`ml_static_ptovirt(args->kaddr) - ml_static_ptovirt(KERNEL_BASE_OFFSET)`
-and panics if a non-zero `args->kslide` does not match. The candidate sets
-`kaddr = 0x00100000 + kslide`, applies local relocations and shifts segment
-targets by the same amount.
+The current bring-up target uses static XNU `SLIDE=4`, which shifts
+the linked kernel addresses by `4 << 21` (8 MiB). The expected low 32-bit
+physical alias of the first kernel segment is `0x00900000`. For this
+statically shifted image the loader keeps runtime `boot_args.kslide = 0`;
+it does not apply another manual slide or local-relocation pass to the
+kernel. The loader sets `boot_args.kaddr` to the low 32-bit alias of the
+image's lowest segment and uses the same value when calculating the runtime
+services VA window.
 
-The integration patch also checks the live UEFI map before the boot path
-continues. It accepts only a destination fully covered by Conventional or
-Boot Services memory and rejects the fixed boot-info area. This guard is a
-preflight against the captured map; it does not yet reserve that target
-through the final `ExitBootServices` map-key transition. The final memory
-map and all reservations still need independent validation in QEMU.
+The loader preflight accepts the complete low physical image span only when
+the live UEFI map covers it entirely with Conventional or Boot Services
+memory, and rejects any range past the fixed boot-info block at 40 MiB. The
+expected test span is `0x00900000` to below `0x02800000`. This preflight
+does not reserve the destination through the final map-key transition; the
+final map and reservations still require validation at `ExitBootServices`.
 
-Do not use the earlier static `SLIDE=12` proposal based only on a range-fit
-calculation. A fit in one captured memory map is not proof of linker output,
-bootstrap-reference, or runtime-slide correctness. Inspect the linked image
-and revalidate all placement assumptions after any build-slide change.
+Debxnu now uses the pinned PureDarwin `kc-tools` builder to produce a
+kernel-only `MH_FILESET` collection. This collection has a
+`com.apple.kernel` entry and is intended to exercise XNU's fileset
+initialization and `KC_hdrs_vaddr` path. No boot-time kexts are included, so
+it is not yet a complete PC boot collection.
 
 ## UEFI finalization requirements
 
