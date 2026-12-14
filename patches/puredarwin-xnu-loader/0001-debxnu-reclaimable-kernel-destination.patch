@@ -99,7 +99,7 @@ diff --git a/src/main.c b/src/main.c
 +}
 +
  EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
-@@ -316,4 +409,31 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
+@@ -316,4 +409,32 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
  
    }
  
@@ -132,11 +132,11 @@ diff --git a/src/main.c b/src/main.c
 +  }
 +
  #if !defined(__aarch64__)
-@@ -708,1 +708,1 @@
+@@ -712,1 +712,1 @@
 -    UINT64 handoff_phys_real = 0x100000ULL + ctx.kslide;
 +    UINT64 handoff_phys_real = (UINT64)(UINT32)load_result.lowest_vmaddr + ctx.kslide;
 
-@@ -735,10 +735,10 @@
+@@ -739,10 +739,10 @@
 -  /* Copy staged kernel image to its SLID physical base (0x100000 + kslide).
 -   * boot.efi physically relocates the whole image: each segment goes to
 -   * (vmaddr + kslide) & 0x3FFFFFFF, and the local relocs (base = __HIB) patch
@@ -159,7 +159,7 @@ diff --git a/src/main.c b/src/main.c
 +   * Keep the image link layout and final physical placement in agreement. */
 
 
-@@ -745,1 +745,1 @@
+@@ -749,1 +749,1 @@
 -  UINT64 phys_real  = 0x100000ULL + ctx.kslide;
 +  UINT64 phys_real  = (UINT64)(UINT32)load_result.lowest_vmaddr + ctx.kslide;
 
