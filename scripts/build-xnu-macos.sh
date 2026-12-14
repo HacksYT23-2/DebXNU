@@ -18,6 +18,11 @@ SDKROOT="${SDKROOT:-$(xcrun --sdk macosx --show-sdk-path)}"
 [[ -d "$SDKROOT" ]] || { echo "SDKROOT does not exist: $SDKROOT" >&2; exit 2; }
 JOBS="${BUILD_JOBS:-$(sysctl -n hw.ncpu)}"
 BUILD_WERROR="${BUILD_WERROR:-0}"
+XNU_SLIDE="${XNU_SLIDE:-0x00}"
+if [[ ! "$XNU_SLIDE" =~ ^(0[xX][0-9a-fA-F]+|[0-9]+)$ ]]; then
+  echo "Invalid XNU_SLIDE: $XNU_SLIDE" >&2
+  exit 2
+fi
 RC_DARWIN_KERNEL_VERSION="${RC_DARWIN_KERNEL_VERSION:-$(uname -r)}"
 if [[ -z "${XNU_AVAILABILITY_PL:-}" && -x "$ROOT/third_party/AvailabilityVersions/availability.pl" ]]; then
 	XNU_AVAILABILITY_PL="$ROOT/third_party/AvailabilityVersions/availability.pl"
@@ -46,6 +51,7 @@ echo "Building upstream XNU for x86_64 DEVELOPMENT"
 echo "SDKROOT=$SDKROOT"
 echo "Jobs=$JOBS"
 echo "BUILD_WERROR=$BUILD_WERROR"
+echo "XNU_SLIDE=$XNU_SLIDE"
 echo "RC_DARWIN_KERNEL_VERSION=$RC_DARWIN_KERNEL_VERSION"
 if [[ -n "${XNU_AVAILABILITY_PL:-}" ]]; then
 	echo "XNU_AVAILABILITY_PL=$XNU_AVAILABILITY_PL"
@@ -56,6 +62,7 @@ make_args=("-j$JOBS" "SDKROOT=$SDKROOT" ARCH_CONFIGS=X86_64 KERNEL_CONFIGS=DEVEL
 	"BUILD_WERROR=$BUILD_WERROR" "RC_DARWIN_KERNEL_VERSION=$RC_DARWIN_KERNEL_VERSION")
 # x86_64 has no exclaves, so no libTightbeam: its _tb_* exports would fail Private.symbolset.
 make_args+=("TIGHTBEAM_EXPORTS=")
+make_args+=("SLIDE=$XNU_SLIDE")
 if [[ -n "${XNU_AVAILABILITY_PL:-}" ]]; then
 	make_args+=("XNU_AVAILABILITY_PL=$XNU_AVAILABILITY_PL")
 fi
