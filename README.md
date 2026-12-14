@@ -240,10 +240,19 @@ make build-puredarwin-xnu-loader
 XNU_KERNEL=/path/to/kernel.development make test-puredarwin-xnu-loader
 ```
 
-The smoke test records the loader's serial output and checks for its
-pre-jump marker. It separately reports whether XNU banner/panic text appeared.
-A pre-jump marker alone is not proof that XNU reached `pstart`. The raw kernel
-is an early-entry test input, not a complete kernel collection or OS image.
+The integration patch builds XNU at static `SLIDE=0` and enables an 8 MiB
+runtime slide. Before handoff, it checks that the entire physical kernel
+destination is covered by Conventional or Boot Services memory and does not
+overlap the fixed boot-info block. The QEMU smoke test requires the
+`XNU destination passed UEFI map check` serial marker before it accepts the
+kernel-jump marker. If the memory-map preflight fails, the loader refuses to
+overwrite the destination. This preflight still needs to be verified against
+the final map and reservation state at `ExitBootServices`.
+
+The smoke test records the loader's serial output and separately reports
+whether XNU banner/panic text appeared. A pre-jump marker alone is not proof
+that XNU reached `pstart`. The raw kernel is an early-entry test input, not a
+complete kernel collection or OS image.
 The exact integration findings and compatibility checks are in
 [`docs/PUREDARWIN_XNU_LOADER_EVALUATION.md`](docs/PUREDARWIN_XNU_LOADER_EVALUATION.md).
 The QEMU run uses a temporary ESP directory and does not write to a physical
