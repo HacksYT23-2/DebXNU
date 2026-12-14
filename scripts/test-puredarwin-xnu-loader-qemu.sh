@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+EFI_IMAGE="${XNU_LOADER_EFI:-$ROOT/build/xnu-loader/BOOTX64.EFI}"
+XNU_KERNEL="${XNU_KERNEL:-}"
+QEMU_BIN="${QEMU_BIN:-qemu-system-x86_64}"
+OVMF_CODE="${OVMF_CODE:-/usr/share/OVMF/OVMF_CODE_4M.fd}"
+OVMF_VARS="${OVMF_VARS:-/usr/share/OVMF/OVMF_VARS_4M.fd}"
+QEMU_MEMORY="${QEMU_MEMORY:-4096M}"
+QEMU_CPU="${QEMU_CPU:-max}"
+TIMEOUT_SECONDS="${QEMU_TIMEOUT_SECONDS:-45}"
+LOG_DIR="${QEMU_LOG_DIR:-$ROOT/build/logs/puredarwin-xnu-loader}"
+SERIAL_LOG="$LOG_DIR/serial.log"
+QEMU_LOG="$LOG_DIR/qemu.log"
+DEBUG_LOG="$LOG_DIR/qemu-debug.log"
+
+[[ -s "$EFI_IMAGE" ]] || {
+    echo "Candidate loader EFI image not found: $EFI_IMAGE" >&2
+    echo "Run: make build-puredarwin-xnu-loader" >&2
+    exit 2
+}
+[[ -n "$XNU_KERNEL" && -s "$XNU_KERNEL" ]] || {
+    echo "Set XNU_KERNEL to the pinned kernel.development artifact." >&2
+    exit 2
+}
+for tool in "$QEMU_BIN" timeout python3; do
+    command -v "$tool" >/dev/null 2>&1 || {
+        echo "Missing required test tool: $tool" >&2
+        exit 2
+    }
+done
+for path in "$OVMF_CODE" "$OVMF_VARS"; do
+    [[ -f "$path" ]] || {
+        echo "OVMF firmware file not found: $path" >&2
+        exit 2
+    }
+done
+
+python3 "$ROOT/tools/inspect-macho.py" "$XNU_KERNEL"
+mkdir -p "$LOG_DIR"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/debxnu-xnu-loader.XXXXXX")"
+trap 'rm -rf "$TMP"' EXIT
+ESP="$TMP/esp"
+mkdir -p "$ESP/EFI/BOOT"
+install -m 0644 "$EFI_IMAGE" "$ESP/EFI/BOOT/BOOTX64.EFI"
+install -m 0644 "$XNU_KERNEL" "$ESP/EFI/BOOT/kernel"
+printf '%s\n' '-v debug=0x219 keepsyms=1 serial=3 gopconsole=1' > "$ESP/EFI/BOOT/boot-args.txt"
+cp "$OVMF_VARS" "$TMP/OVMF_VARS.fd"
+
+rm -f "$SERIAL_LOG" "$QEMU_LOG" "$DEBUG_LOG"
+echo "Starting candidate PureDarwin loader under QEMU/OVMF."
+echo "Kernel input: $XNU_KERNEL"
+echo "ESP is temporary: $ESP"
+echo "No host disk or EFI partition is modified."
+
+set +e
+timeout --signal=TERM --kill-after=5s "${TIMEOUT_SECONDS}s" \
+    "$QEMU_BIN" \
+    -machine q35,accel=tcg \
+    -cpu "$QEMU_CPU" \
+    -smp 2 \
+    -m "$QEMU_MEMORY" \
+    -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" \
+    -drive "if=pflash,format=raw,file=$TMP/OVMF_VARS.fd" \
+    -drive "format=raw,file=fat:rw:$ESP" \
+    -boot order=c \
+    -serial "file:$SERIAL_LOG" \
+    -monitor none \
+    -display none \
+    -no-reboot -no-shutdown \
+    -d guest_errors,cpu_reset -D "$DEBUG_LOG" \
+    >"$QEMU_LOG" 2>&1
+QEMU_STATUS=$?
+set -e
+
+if [[ "$QEMU_STATUS" -ne 0 && "$QEMU_STATUS" -ne 124 && "$QEMU_STATUS" -ne 137 ]]; then
+    echo "QEMU exited with status $QEMU_STATUS." >&2
+    cat "$QEMU_LOG" >&2 || true
+    exit "$QEMU_STATUS"
+fi
+
+if [[ ! -s "$SERIAL_LOG" ]]; then
+    echo "No serial output captured. See $QEMU_LOG and $DEBUG_LOG." >&2
+    exit 1
+fi
+
+if ! grep -Fqi "jumping to kernel" "$SERIAL_LOG"; then
+    echo "Candidate loader did not emit its kernel-jump marker." >&2
+    echo "Serial log: $SERIAL_LOG" >&2
+    tail -n 100 "$SERIAL_LOG" >&2 || true
+    exit 1
+fi
+
+echo "RESULT: candidate loader reached its pre-jump marker."
+if grep -Eqi 'Darwin Kernel Version|panic\(cpu' "$SERIAL_LOG"; then
+    echo "RESULT: XNU banner or panic text was observed after handoff."
+    echo "This confirms execution reached XNU output, not a usable OS."
+else
+    echo "RESULT: XNU startup output was not confirmed."
+    echo "The loader's jump marker alone does not prove XNU reached pstart."
+fi
+
+echo "QEMU exit status: $QEMU_STATUS (timeout is expected for this bounded probe)."
+echo "Serial log: $SERIAL_LOG"
+echo "QEMU log: $QEMU_LOG"
+echo "QEMU debug log: $DEBUG_LOG"
