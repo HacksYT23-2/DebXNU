@@ -1,14 +1,3 @@
-diff --git a/include/common.h b/include/common.h
---- a/include/common.h
-+++ b/include/common.h
-@@ -7,6 +7,6 @@
- #define VERBOSE_MACHO
- #define VERBOSE_BOOT
--//#define KASLR_ENABLED
-+#define KASLR_ENABLED
- 
- /*
-  * Boot-info block layout (physical addresses).
 diff --git a/src/main.c b/src/main.c
 --- a/src/main.c
 +++ b/src/main.c
@@ -110,20 +99,12 @@ diff --git a/src/main.c b/src/main.c
 +}
 +
  EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
-@@ -293,6 +386,6 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
-   {
- #ifdef KASLR_ENABLED
--    ctx.kslide = 2 * KASLR_SLIDE_GRANULE;
-+    ctx.kslide = 4 * KASLR_SLIDE_GRANULE;
-     log_info(L"KASLR: fixed slide=0x%x\r\n", ctx.kslide);
- #else
-     ctx.kslide = 0;
 @@ -316,4 +409,32 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
  
    }
  
 +  {
-+    UINT64 destination = 0x100000ULL + ctx.kslide;
++    UINT64 destination = (UINT64)(UINT32)image_low + ctx.kslide;
 +    UINT64 destination_end;
 +    UINT64 image_low = 0, image_high = 0;
 +    status = macho_compute_vm_range_pub(&image_info, &image_low, &image_high);
@@ -152,3 +133,19 @@ diff --git a/src/main.c b/src/main.c
 +
  #if !defined(__aarch64__)
 *** End Patch
+
+diff --git a/src/main.c b/src/main.c
+--- a/src/main.c
++++ b/src/main.c
+@@ -628,1 +721,1 @@
+-  UINT64 phys_real  = 0x100000ULL + ctx.kslide;
++  UINT64 phys_real  = (UINT64)(UINT32)load_result.lowest_vmaddr + ctx.kslide;
+diff --git a/src/boot.c b/src/boot.c
+--- a/src/boot.c
++++ b/src/boot.c
+@@ -444,1 +444,1 @@
+-  args->kaddr = (UINT32)load_result->host_base;
++  args->kaddr = (UINT32)((UINT32)load_result->lowest_vmaddr + ctx->kslide);
+@@ -854,1 +854,1 @@
+-      UINT64 kaddr    = 0x100000ULL + ctx->kslide;
++      UINT64 kaddr    = (UINT64)state->args->kaddr;
