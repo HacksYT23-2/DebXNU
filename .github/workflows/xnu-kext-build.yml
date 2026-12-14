@@ -30,8 +30,9 @@ jobs:
         run: |
           uname -m
           xcodebuild -version
-          xcrun --sdk macosx --show-sdk-path
-          xcrun --sdk macosx --show-build-settings | grep -m1 SDKROOT
+          SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
+          test -d "$SDKROOT"
+          echo "SDKROOT=$SDKROOT"
 
       - name: Fetch pinned XNU build dependencies
         run: make fetch-xnu fetch-availabilityversions fetch-libdispatch
