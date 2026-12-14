@@ -39,6 +39,22 @@ else
   git -C "$XNU_DIR" diff --check
   echo "Applied DebXNU QEMU/TCG TSC-frequency fallback."
 fi
+
+# QEMU-only bring-up fallback when the matching corecrypto provider KEXT is absent.
+# Other crypto APIs remain unsupported; never enable this for physical boot.
+XNU_KMEM_PATCH="$ROOT/patches/xnu/qemu-tcg-kmem-crypto-fallback.patch"
+[[ -s "$XNU_KMEM_PATCH" ]] || {
+  echo "Missing DebXNU kmem fallback patch: $XNU_KMEM_PATCH" >&2
+  exit 2
+}
+if git -C "$XNU_DIR" apply --reverse --check "$XNU_KMEM_PATCH" >/dev/null 2>&1; then
+  echo "DebXNU QEMU-only kmem fallback is already applied."
+else
+  git -C "$XNU_DIR" apply --check "$XNU_KMEM_PATCH"
+  git -C "$XNU_DIR" apply "$XNU_KMEM_PATCH"
+  git -C "$XNU_DIR" diff --check
+  echo "Applied DebXNU QEMU-only kmem crypto-provider fallback."
+fi
 SDKROOT="${SDKROOT:-$(xcrun --sdk macosx --show-sdk-path)}"
 [[ -d "$SDKROOT" ]] || { echo "SDKROOT does not exist: $SDKROOT" >&2; exit 2; }
 JOBS="${BUILD_JOBS:-$(sysctl -n hw.ncpu)}"

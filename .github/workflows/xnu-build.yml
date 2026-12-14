@@ -231,6 +231,7 @@ jobs:
           QEMU_CPU: "Skylake-Client,family=6,model=158,stepping=10,vendor=GenuineIntel"
           QEMU_SMP: "1"
           QEMU_DEBUG_FLAGS: "guest_errors,cpu_reset,int"
+          QEMU_BOOT_ARGS: "-v debug=0x219 keepsyms=1 serial=3 gopconsole=1 debxnu_no_corecrypto=1"
         run: make test-puredarwin-xnu-loader
 
       - name: Upload candidate-loader QEMU logs

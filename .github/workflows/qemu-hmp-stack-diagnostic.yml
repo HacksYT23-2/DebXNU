@@ -51,6 +51,7 @@ jobs:
         env:
           QEMU_CPU: "Skylake-Client,family=6,model=158,stepping=10,vendor=GenuineIntel"
           QEMU_MEMORY: "4096M"
+          QEMU_BOOT_ARGS: "-v debug=0x219 keepsyms=1 serial=3 gopconsole=1 debxnu_no_corecrypto=1"
         run: |
           set -euo pipefail
           LOG="$GITHUB_WORKSPACE/build/logs/qemu-hmp-stack"
@@ -58,7 +59,7 @@ jobs:
           mkdir -p "$LOG" "$TMP/esp/EFI/BOOT"
           install -m 0644 build/xnu-loader/BOOTX64.EFI "$TMP/esp/EFI/BOOT/BOOTX64.EFI"
           install -m 0644 build/kernel-collection/kernel "$TMP/esp/EFI/BOOT/kernel"
-          printf '%s\n' '-v debug=0x219 keepsyms=1 serial=3 gopconsole=1' > "$TMP/esp/EFI/BOOT/boot-args.txt"
+          printf '%s\n' "$QEMU_BOOT_ARGS" > "$TMP/esp/EFI/BOOT/boot-args.txt"
 
           OVMF_CODE="/usr/share/OVMF/OVMF_CODE_4M.fd"
           OVMF_VARS="/usr/share/OVMF/OVMF_VARS_4M.fd"
