@@ -118,7 +118,7 @@ diff --git a/src/main.c b/src/main.c
      log_info(L"KASLR: fixed slide=0x%x\r\n", ctx.kslide);
  #else
      ctx.kslide = 0;
-@@ -316,4 +409,28 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
+@@ -316,4 +409,32 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
  
    }
  
