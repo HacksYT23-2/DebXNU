@@ -56,6 +56,23 @@ else
   echo "Applied DebXNU QEMU-only kmem crypto-provider fallback."
 fi
 python3 "$ROOT/scripts/patch-xnu-kmem-crypto-fallback.py" "$XNU_DIR"
+
+# QEMU-only fallback for early startup callbacks that call read_random()
+# before the corecrypto PRNG provider KEXT is loaded. The normal read_random()
+# path remains unchanged unless debxnu_no_corecrypto=1 is explicitly passed.
+XNU_PRNG_PATCH="$ROOT/patches/xnu/qemu-tcg-read-random-fallback.patch"
+[[ -s "$XNU_PRNG_PATCH" ]] || {
+  echo "Missing DebXNU early-PRNG fallback patch: $XNU_PRNG_PATCH" >&2
+  exit 2
+}
+if git -C "$XNU_DIR" apply --reverse --check "$XNU_PRNG_PATCH" >/dev/null 2>&1; then
+  echo "DebXNU QEMU-only early-PRNG fallback is already applied."
+else
+  git -C "$XNU_DIR" apply --check "$XNU_PRNG_PATCH"
+  git -C "$XNU_DIR" apply "$XNU_PRNG_PATCH"
+  git -C "$XNU_DIR" diff --check
+  echo "Applied DebXNU QEMU-only early-PRNG fallback."
+fi
 git -C "$XNU_DIR" diff --check
 SDKROOT="${SDKROOT:-$(xcrun --sdk macosx --show-sdk-path)}"
 [[ -d "$SDKROOT" ]] || { echo "SDKROOT does not exist: $SDKROOT" >&2; exit 2; }
