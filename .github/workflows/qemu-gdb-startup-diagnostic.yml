@@ -95,6 +95,7 @@ jobs:
           set remotetimeout 100
           target remote 127.0.0.1:1234
           hbreak *0xffffff8001477cd1
+          condition 1 $r12 == 0xffffff8001a65670
           continue
           printf "\\nDEBXNU_GDB: stopped before indirect startup callback call\\n"
           info registers
