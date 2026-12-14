@@ -90,6 +90,17 @@ CXX="$(xcrun --sdk macosx --find clang++)"
 rm -rf "$WORK" "$OUT"
 mkdir -p "$WORK/objects" "$OUT"
 
+# XNU 11417 does not ship the old IOACPIFamily public header overlay in the
+# generic SDK. Stage the exact pinned Apple OSS headers at their expected
+# IOKit/acpi include path rather than relying on whichever SDK is installed.
+ACPI_HEADERS="$WORK/headers/IOKit/acpi"
+mkdir -p "$ACPI_HEADERS"
+cp "$IOACPI/IOACPIPlatformDevice.h" "$ACPI_HEADERS/"
+cp "$IOACPI/IOACPIPlatformExpert.h" "$ACPI_HEADERS/"
+cp "$IOACPI/IOACPIInlineIO.h" "$ACPI_HEADERS/"
+cp "$IOACPI/IOACPITypes.h" "$ACPI_HEADERS/"
+cp "$IOACPI/IOACPITypes.h" "$ACPI_HEADERS/"
+
 COMMON_FLAGS=(
     -arch x86_64
     -isysroot "$SDKROOT"
@@ -108,6 +119,7 @@ COMMON_FLAGS=(
     -I"$PRIVATE_HEADERS"
     -I"$PUBLIC_HEADERS"
     -I"$SDKROOT/usr/local/include"
+    -I"$WORK/headers"
     -I"$IOACPI"
     -I"$APPLE_APIC"
     -I"$GENERIC"
