@@ -103,9 +103,11 @@ COMMON_FLAGS=(
     -DXNU_KERNEL_PRIVATE=1
     -DPEXPERT_KERNEL_PRIVATE=1
     -DTARGET_OS_OSX=1
-    -I"$PUBLIC_HEADERS"
-    -I"$PRIVATE_HEADERS"
+    # Prefer the XNU build's kernel-private header overlay so machine-routine
+    # typedefs match the exact pinned XNU source, not the public SDK stubs.
     -I"$SDKROOT/usr/local/include/kernel"
+    -I"$PRIVATE_HEADERS"
+    -I"$PUBLIC_HEADERS"
     -I"$SDKROOT/usr/local/include"
     -I"$GENERIC"
     -I"$APIC"
