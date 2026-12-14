@@ -1,0 +1,11 @@
+# repository<TAB>Xcode project path<TAB>candidate build area
+IOPCIFamily	IOPCIFamily.xcodeproj	PCI bus and bridges
+IOStorageFamily	IOStorageFamily.xcodeproj	Storage framework
+IOATAFamily	IOATAFamily.xcodeproj	ATA controller family
+IOATAPIProtocolTransport	IOATAPIProtocolTransport.xcodeproj	ATAPI transport
+IOHIDFamily	IOHIDFamily.xcodeproj	HID framework
+IOGraphics	IOGraphics.xcodeproj	Graphics family
+IONetworkingFamily	IONetworkingFamily.xcodeproj	Network framework
+IOAudioFamily	IOAudioFamily.xcodeproj	Audio framework
+hfs	hfs.xcodeproj	HFS filesystem
+msdosfs	msdosfs.xcodeproj	FAT filesystem
