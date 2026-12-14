@@ -1,0 +1,135 @@
+name: DebXNU XNU startup callback GDB probe
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['boot/xnu-kernel-collection-and-handoff']
+    paths:
+      - .github/workflows/qemu-gdb-startup-diagnostic.yml
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: debxnu-qemu-gdb-startup-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gdb-startup-callback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out DebXNU
+        uses: actions/checkout@v4
+
+      - name: Install QEMU, OVMF and GDB
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf gdb python3
+
+      - name: Download exact patched kernel-only collection
+        uses: actions/download-artifact@v4
+        with:
+          name: debxnu-xnu-kernel-only-collection
+          path: build/kernel-collection
+          run-id: 49354257652
+          repository: HacksYT23-2/DebXNU
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download matching candidate UEFI loader
+        uses: actions/download-artifact@v4
+        with:
+          name: debxnu-puredarwin-xnu-loader-candidate
+          path: build/xnu-loader
+          run-id: 49354257652
+          repository: HacksYT23-2/DebXNU
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Stop at the XNU indirect startup callback call
+        run: |
+          set -euo pipefail
+          LOG="$GITHUB_WORKSPACE/build/logs/qemu-gdb-startup"
+          TMP="$(mktemp -d)"
+          mkdir -p "$LOG" "$TMP/esp/EFI/BOOT"
+          install -m 0644 build/xnu-loader/BOOTX64.EFI "$TMP/esp/EFI/BOOT/BOOTX64.EFI"
+          install -m 0644 build/kernel-collection/kernel "$TMP/esp/EFI/BOOT/kernel"
+          printf '%s\n' '-v debug=0x219 keepsyms=1 serial=3 gopconsole=1 debxnu_no_corecrypto=1' \
+            > "$TMP/esp/EFI/BOOT/boot-args.txt"
+
+          OVMF_CODE="/usr/share/OVMF/OVMF_CODE_4M.fd"
+          OVMF_VARS="/usr/share/OVMF/OVMF_VARS_4M.fd"
+          test -s "$OVMF_CODE"
+          test -s "$OVMF_VARS"
+          cp "$OVMF_VARS" "$TMP/OVMF_VARS.fd"
+
+          qemu-system-x86_64 \
+            -machine q35,accel=tcg \
+            -cpu 'Skylake-Client,family=6,model=158,stepping=10,vendor=GenuineIntel' \
+            -smp 1 \
+            -m 4096M \
+            -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" \
+            -drive "if=pflash,format=raw,file=$TMP/OVMF_VARS.fd" \
+            -drive "format=raw,file=fat:rw:$TMP/esp" \
+            -boot order=c \
+            -serial "file:$LOG/serial.log" \
+            -monitor none \
+            -display none \
+            -no-reboot -no-shutdown \
+            -S -gdb tcp:127.0.0.1:1234 \
+            -d guest_errors,cpu_reset,int -D "$LOG/qemu-debug.log" \
+            > "$LOG/qemu.log" 2>&1 &
+          QEMU_PID=$!
+
+          cleanup() {
+            kill "$QEMU_PID" 2>/dev/null || true
+            wait "$QEMU_PID" 2>/dev/null || true
+            rm -rf "$TMP"
+          }
+          trap cleanup EXIT
+
+          cat > "$LOG/gdb-commands.txt" <<'GDB'
+          set pagination off
+          set confirm off
+          set architecture i386:x86-64
+          set remotetimeout 100
+          target remote 127.0.0.1:1234
+          hbreak *0xffffff8001477cd1
+          continue
+          printf "\\nDEBXNU_GDB: stopped before indirect startup callback call\\n"
+          info registers
+          printf "\\nDEBXNU_GDB: callback entry (R12)\\n"
+          x/6gx $r12
+          printf "\\nDEBXNU_GDB: callback function pointer\\n"
+          x/gx $r12+8
+          printf "\\nDEBXNU_GDB: _startup_entry_cur global\\n"
+          x/gx 0xffffff80019c8818
+          set $cursor = *(unsigned long long *)0xffffff80019c8818
+          printf "\\nDEBXNU_GDB: sorted startup table cursor %p\\n", $cursor
+          x/24gx $cursor
+          printf "\\nDEBXNU_GDB: suspect callback entry near end of table\\n"
+          x/6gx 0xffffff8001a65670
+          detach
+          quit
+          GDB
+
+          set +e
+          timeout --signal=TERM --kill-after=5s 120s \
+            gdb -q -nx -batch -x "$LOG/gdb-commands.txt" > "$LOG/gdb.log" 2>&1
+          GDB_STATUS=$?
+          set -e
+          echo "GDB exit status: $GDB_STATUS"
+          echo "GDB log: $LOG/gdb.log"
+          echo "QEMU serial log: $LOG/serial.log"
+          echo "QEMU debug log: $LOG/qemu-debug.log"
+          cat "$LOG/gdb.log"
+          grep -nEi 'Darwin Kernel Version|DEBXNU: corecrypto absent|panic|trap' "$LOG/serial.log" | tail -n 80 || true
+
+      - name: Upload GDB and QEMU diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debxnu-qemu-gdb-startup-diagnostic
+          path: build/logs/qemu-gdb-startup/
+          if-no-files-found: warn
+          retention-days: 14
