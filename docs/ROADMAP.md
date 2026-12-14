@@ -19,7 +19,7 @@
 - [x] Add a read-only automated audit for candidate low-32-bit segment aliases and malformed layouts
 - [x] Add compile-time checks for critical pinned x86 boot_args and memory-range ABI offsets
 - [x] Test an isolated UEFI long-mode-to-legacy-protected-mode transition in QEMU/OVMF (run 49104953631)
-- [ ] Identify or build the bootable primary kernel collection and target kext payload required by the pinned XNU revision
+- [ ] Choose and implement one complete startup-extension path: primary kernel collection or reserved-memory booter kexts described in the device tree
 - [ ] Verify complete XNU image/kernel-collection requirements and exact segment relocation/loading rules
 - [ ] Choose target PC motherboard/firmware and inventory CPU, chipset, storage, GPU, NIC
 - [ ] Map XNU platform assumptions to the chosen PC
