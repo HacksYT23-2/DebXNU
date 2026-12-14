@@ -16,7 +16,7 @@ MAX_END="${XNU_MAX_LOW32_END:-0x2800000}"
     echo "Set XNU_KERNEL to the pinned kernel.development artifact." >&2
     exit 2
 }
-[[ -x "$KC_BUILDER" ]] || {
+[[ -s "$KC_BUILDER" ]] || {
     echo "kc-builder not found or not executable: $KC_BUILDER" >&2
     echo "Run: make build-puredarwin-kc-tools" >&2
     exit 2
