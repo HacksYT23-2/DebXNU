@@ -226,9 +226,11 @@ jobs:
       - name: Boot kernel-only MH_FILESET in QEMU/OVMF
         env:
           XNU_COLLECTION: ${{ github.workspace }}/build/kernel-collection/kernel
-          QEMU_TIMEOUT_SECONDS: "45"
+          QEMU_TIMEOUT_SECONDS: "90"
           QEMU_MEMORY: "4096M"
-          QEMU_CPU: "max"
+          QEMU_CPU: "Skylake-Client,family=6,model=158,stepping=10,vendor=GenuineIntel"
+          QEMU_SMP: "1"
+          QEMU_DEBUG_FLAGS: "guest_errors,cpu_reset,int"
         run: make test-puredarwin-xnu-loader
 
       - name: Upload candidate-loader QEMU logs

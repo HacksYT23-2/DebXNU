@@ -9,6 +9,8 @@ OVMF_CODE="${OVMF_CODE:-/usr/share/OVMF/OVMF_CODE_4M.fd}"
 OVMF_VARS="${OVMF_VARS:-/usr/share/OVMF/OVMF_VARS_4M.fd}"
 QEMU_MEMORY="${QEMU_MEMORY:-4096M}"
 QEMU_CPU="${QEMU_CPU:-max}"
+QEMU_SMP="${QEMU_SMP:-2}"
+QEMU_DEBUG_FLAGS="${QEMU_DEBUG_FLAGS:-guest_errors,cpu_reset}"
 TIMEOUT_SECONDS="${QEMU_TIMEOUT_SECONDS:-45}"
 LOG_DIR="${QEMU_LOG_DIR:-$ROOT/build/logs/puredarwin-xnu-loader}"
 SERIAL_LOG="$LOG_DIR/serial.log"
@@ -24,6 +26,8 @@ DEBUG_LOG="$LOG_DIR/qemu-debug.log"
     echo "Set XNU_COLLECTION to the validated kernel-only MH_FILESET artifact." >&2
     exit 2
 }
+[[ "$QEMU_SMP" =~ ^[1-9][0-9]*$ ]] || { echo "QEMU_SMP must be a positive integer." >&2; exit 2; }
+
 for tool in "$QEMU_BIN" timeout python3; do
     command -v "$tool" >/dev/null 2>&1 || {
         echo "Missing required test tool: $tool" >&2
@@ -62,7 +66,7 @@ timeout --signal=TERM --kill-after=5s "${TIMEOUT_SECONDS}s" \
     "$QEMU_BIN" \
     -machine q35,accel=tcg \
     -cpu "$QEMU_CPU" \
-    -smp 2 \
+    -smp "$QEMU_SMP" \
     -m "$QEMU_MEMORY" \
     -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" \
     -drive "if=pflash,format=raw,file=$TMP/OVMF_VARS.fd" \
@@ -72,7 +76,7 @@ timeout --signal=TERM --kill-after=5s "${TIMEOUT_SECONDS}s" \
     -monitor none \
     -display none \
     -no-reboot -no-shutdown \
-    -d guest_errors,cpu_reset -D "$DEBUG_LOG" \
+    -d "$QEMU_DEBUG_FLAGS" -D "$DEBUG_LOG" \
     >"$QEMU_LOG" 2>&1
 QEMU_STATUS=$?
 set -e
