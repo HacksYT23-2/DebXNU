@@ -133,11 +133,11 @@ def main() -> int:
                         try:
                             entry = command(sock, f"x/6gx 0x{args.startup_entry_address:x}")
                             log.write(
-                                f"=== FIXED STARTUP ENTRY AT 0x{args.startup_entry_address:x} ===\\n"
-                                f"{entry}\\n"
+                                f"=== FIXED STARTUP ENTRY AT 0x{args.startup_entry_address:x} ===\n"
+                                f"{entry}\n"
                             )
                         except (BrokenPipeError, ConnectionResetError, OSError, socket.timeout) as exc:
-                            log.write(f"Fixed startup-entry read failed: {exc}\\n")
+                            log.write(f"Fixed startup-entry read failed: {exc}\n")
 
                     if args.startup_entry_cur_address is not None:
                         try:
