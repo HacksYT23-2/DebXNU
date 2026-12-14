@@ -134,14 +134,18 @@ diff --git a/src/main.c b/src/main.c
 +      return EFI_COMPROMISED_DATA;
 +    }
 +    destination_end = destination + (image_high - image_low);
++    serial_trace((CONST CHAR8 *)"XNU destination start", destination);
++    serial_trace((CONST CHAR8 *)"XNU destination end", destination_end);
 +    if (destination_end > XNU_BOOTINFO_BASE ||
 +        !xnu_destination_range_reclaimable(&ctx, destination,
 +                                           image_high - image_low)) {
++      serial_mark((CONST CHAR8 *)"FATAL unsafe XNU destination; handoff aborted");
 +      log_error(L"XNU destination [0x%lx,0x%lx) is not fully reclaimable; refusing overwrite\r\n",
 +                destination, destination_end);
 +      file_free(&ctx, &kernel);
 +      return EFI_UNSUPPORTED;
 +    }
++    serial_mark((CONST CHAR8 *)"XNU destination passed UEFI map check");
 +    log_info(L"XNU destination [0x%lx,0x%lx) passed UEFI reclaimability check\r\n",
 +             destination, destination_end);
 +  }
