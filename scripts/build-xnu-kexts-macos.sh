@@ -31,6 +31,16 @@ STATUS="$OUT/BUILD_STATUS.tsv"
 }
 
 mkdir -p "$LOG_DIR" "$PRODUCTS_DIR" "$OUT/obj" "$OUT/install"
+mkdir -p "$OUT/project-overrides"
+XCCONFIG="$OUT/xnu11417-probe-compat.xcconfig"
+cat > "$XCCONFIG" <<'XC'
+OTHER_CFLAGS = $(inherited) -Wno-error=unknown-warning-option
+OTHER_CPLUSPLUSFLAGS = $(inherited) -Wno-error=unknown-warning-option
+XC
+printf '%s\n' \
+    "Probe-only adaptations: optional icons, ATAPILogger host utility and LLDB dSYM helper phases are skipped in temporary Xcode project copies." \
+    "Only unknown-warning-option is demoted; substantive compiler warnings/errors remain enabled." \
+    > "$OUT/BUILD_PROBE_ADAPTATIONS.txt"
 : > "$STATUS"
 failed=0
 count=0
@@ -54,6 +64,17 @@ while IFS=$'\t' read -r repo target configuration || [[ -n "${repo:-}" ]]; do
         continue
     fi
 
+    build_project="$project"
+    case "$repo" in
+        IOStorageFamily|IOATAPIProtocolTransport|IOGraphics)
+            override_root="$OUT/project-overrides/$repo"
+            rm -rf "$override_root"
+            mkdir -p "$override_root"
+            ditto "$SOURCE_ROOT/$repo" "$override_root"
+            python3 "$ROOT/scripts/prepare-kext-source-probe-project.py" "$repo" "$override_root" | tee -a "$OUT/BUILD_PROBE_ADAPTATIONS.txt"
+            build_project="$override_root/$repo.xcodeproj"
+            ;;
+    esac
     safe_target="${target//[^A-Za-z0-9._-]/_}"
     log="$LOG_DIR/$repo-$safe_target.log"
     objroot="$OUT/obj/$repo"
@@ -63,7 +84,8 @@ while IFS=$'\t' read -r repo target configuration || [[ -n "${repo:-}" ]]; do
 
     echo "Building $repo target '$target' ($configuration, x86_64)"
     if xcodebuild \
-        -project "$project" \
+        -project "$build_project" \
+        -xcconfig "$XCCONFIG" \
         -target "$target" \
         -configuration "$configuration" \
         -sdk macosx \
@@ -95,6 +117,7 @@ done < "$MANIFEST"
     echo "DebXNU XNU 11417 source-build product inventory"
     echo "Kernel source pin: a1e26a70f38d1d7daa7b49b258e2f8538ad81650"
     echo "No binaries from a different macOS/XNU release are included."
+    echo "Probe-only omissions are recorded in BUILD_PROBE_ADAPTATIONS.txt."
     echo
     find "$PRODUCTS_DIR" -type d \( -name '*.kext' -o -name '*.framework' \) -print | sort
 } > "$OUT/PRODUCT_INVENTORY.txt"
@@ -105,6 +128,7 @@ echo "Product inventory: $OUT/PRODUCT_INVENTORY.txt"
 echo "Build targets attempted: $count"
 if [[ "$failed" -ne 0 ]]; then
     echo "One or more source targets failed. Partial products and logs are preserved." >&2
+    cat "$OUT/BUILD_PROBE_ADAPTATIONS.txt" >&2 || true
     exit 1
 fi
 echo "All listed XNU 11417 source targets built successfully."

@@ -96,3 +96,21 @@ keyboard, graphical console, networking and audio.
 - [ ] Build a boot collection with the minimum platform, storage and root
       filesystem support required by the chosen QEMU profile.
 - [ ] Boot the collection and mount the root filesystem in QEMU.
+
+
+## Probe-only Xcode build adaptations
+
+The x86_64 source-build workflow may apply three narrowly scoped edits to
+temporary copies of pinned upstream projects:
+
+- IOStorageFamily: omit its optional iconcompiler resource-generation phase.
+- IOATAPIProtocolTransport: omit the separate ATAPILogger host-tool dependency;
+  it is not linked into the kernel-extension binary.
+- IOGraphics: omit the LLDB macro syntax-check and dSYM-copy phase.
+
+The immutable pinned source checkouts are never modified. The exact omissions
+are recorded in `BUILD_PROBE_ADAPTATIONS.txt`. These changes are for source
+compile validation only; they do not claim release packaging completeness or
+runtime compatibility. The build also demotes only Clang's
+`unknown-warning-option` diagnostic so old warning names remain usable with
+newer compilers; substantive warnings and errors remain enabled.
