@@ -200,7 +200,13 @@ def main() -> int:
     parser.add_argument("collection", type=Path, help="path to kernel-only or full kernel collection")
     parser.add_argument("--expect-low32-base", type=lambda x: int(x, 0))
     parser.add_argument("--max-low32-end", type=lambda x: int(x, 0))
-    parser.add_argument("--require-kernel-only", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--require-kernel-only", action="store_true")
+    group.add_argument(
+        "--require-boot-kexts",
+        action="store_true",
+        help="require IOACPIFamily, AppleAPIC and the generic x86 platform expert entries",
+    )
     args = parser.parse_args()
 
     try:
@@ -214,6 +220,18 @@ def main() -> int:
                 "bring-up payload is not kernel-only; unexpected entries: " +
                 ", ".join(str(e["id"]) for e in non_kernel_entries)
             )
+        if args.require_boot_kexts:
+            required = (
+                "com.apple.iokit.IOACPIFamily",
+                "com.apple.driver.AppleAPIC",
+                "com.apple.kext.AppleI386GenericPlatform",
+            )
+            for identifier in required:
+                count = sum(1 for entry in non_kernel_entries if entry["id"] == identifier)
+                if count != 1:
+                    raise CollectionError(
+                        f"expected exactly one {identifier} fileset entry, found {count}"
+                    )
         if args.expect_low32_base is not None and result["low32"] != args.expect_low32_base:
             raise CollectionError(
                 f"low 32-bit alias base 0x{result['low32']:x} does not match "
@@ -235,7 +253,9 @@ def main() -> int:
     print(f"Fileset entries: {len(entries)}; kernel entries: {len(kernel_entries)}")
     print(f"Chained-fixups commands: {len(result['fixups'])}; segments: {len(result['segments'])}")
     for entry in entries:
-        print(f"  {entry['id']:<32} vmaddr=0x{entry['vmaddr']:x} fileoff=0x{entry['fileoff']:x}")
+        print(f"  {entry['id']:<48} vmaddr=0x{entry['vmaddr']:x} fileoff=0x{entry['fileoff']:x}")
+    if args.require_boot_kexts:
+        print("Required boot KEXT entries: IOACPIFamily, AppleAPIC, AppleI386GenericPlatform")
     print("Note: structure validation only; it does not prove a successful XNU boot.")
     return 0
 
