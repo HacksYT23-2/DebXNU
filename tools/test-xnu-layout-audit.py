@@ -26,10 +26,10 @@ def make_image(path: Path, segments: list[tuple[int, int]], entry_rip: int) -> N
     first_data = header_size + command_bytes
     commands = bytearray()
     for index, (vmaddr, vmsize) in enumerate(segments):
-        fileoff = first_data + index * 16
+        fileoff = first_data + index * 0x200
         commands.extend(SEGMENT.pack(
             AUDIT.LC_SEGMENT_64, SEGMENT.size, f"SEG{index}".encode(),
-            vmaddr, vmsize, fileoff, 16, 7, 5, 0, 0,
+            vmaddr, vmsize, fileoff, 0x200, 7, 5, 0, 0,
         ))
     regs = [0] * (THREAD_COUNT // 2)
     regs[AUDIT.X86_THREAD_STATE64_RIP_INDEX] = entry_rip
@@ -40,7 +40,7 @@ def make_image(path: Path, segments: list[tuple[int, int]], entry_rip: int) -> N
     header = HEADER.pack(AUDIT.MH_MAGIC_64, AUDIT.CPU_TYPE_X86_64, 3,
                          AUDIT.MH_EXECUTE, len(segments) + 1,
                          len(commands), 0, 0)
-    path.write_bytes(header + commands + bytes(len(segments) * 16))
+    path.write_bytes(header + commands + bytes(len(segments) * 0x200))
 
 
 class LayoutAuditTests(unittest.TestCase):
