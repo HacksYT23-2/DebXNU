@@ -3,7 +3,7 @@ name: XNU x86_64 development build
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'boot/**']
     paths:
       - .github/workflows/xnu-build.yml
       - Makefile
@@ -77,3 +77,56 @@ jobs:
           path: third_party/xnu/BUILD/obj/DEVELOPMENT_X86_64/kernel.development
           if-no-files-found: error
           retention-days: 7
+
+  qemu-xnu-loader-smoke:
+    needs: build-xnu
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out Debxnu
+        uses: actions/checkout@v4
+
+      - name: Install GNU-EFI, CMake, QEMU and OVMF
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake gnu-efi qemu-system-x86 ovmf python3
+
+      - name: Download pinned XNU DEVELOPMENT artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: xnu-x86_64-development
+          path: build/xnu-artifact
+
+      - name: Build pinned PureDarwin x86_64 UEFI loader candidate
+        run: make build-puredarwin-xnu-loader
+
+      - name: Run bounded XNU loader smoke test in QEMU/OVMF
+        env:
+          XNU_KERNEL: ${{ github.workspace }}/build/xnu-artifact/kernel.development
+          QEMU_TIMEOUT_SECONDS: "45"
+          QEMU_MEMORY: "4096M"
+          QEMU_CPU: "max"
+        run: make test-puredarwin-xnu-loader
+
+      - name: Upload candidate-loader QEMU logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debxnu-puredarwin-loader-qemu-logs
+          path: build/logs/puredarwin-xnu-loader/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload candidate EFI loader and license
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debxnu-puredarwin-xnu-loader-candidate
+          path: |
+            build/xnu-loader/BOOTX64.EFI
+            build/xnu-loader/THIRD_PARTY_LICENSE
+            build/xnu-loader/SOURCE_REVISION.txt
+          if-no-files-found: warn
+          retention-days: 14
+
