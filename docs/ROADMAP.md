@@ -25,6 +25,7 @@
 - [ ] Build the patched loader and kc-builder in CI
 - [ ] Generate and validate the kernel-only XNU 11417 collection in CI
 - [ ] Boot the kernel-only collection in QEMU and record the loader/XNU serial output
+- [x] Document the boot-time kext and minimum rootfs requirements (docs/BOOT_KEXTS_AND_ROOTFS_PLAN.md)
 - [ ] Add the matching boot-time kext set and validate its dependencies
 - [ ] Verify complete XNU image/kernel-collection requirements and exact segment relocation/loading rules (design gate: docs/XNU_BOOT_HANDOFF_REQUIREMENTS.md)
 - [ ] Choose target PC motherboard/firmware and inventory CPU, chipset, storage, GPU, NIC
