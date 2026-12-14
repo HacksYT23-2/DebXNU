@@ -133,7 +133,7 @@ cd debxnu
 ./scripts/fetch-xnu.sh
 ./scripts/fetch-availabilityversions.sh
 ./scripts/fetch-libdispatch.sh
-SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" ./scripts/build-xnu-macos.sh
+XNU_SLIDE=4 SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" ./scripts/build-xnu-macos.sh
 ~~~
 
 The build script prepares the matching XNU headers and `libfirehose_kernel`
@@ -155,6 +155,10 @@ make tools-debian       # requires sudo
 make fetch-xnu
 make build-xnu          # macOS + SDK only
 make build-uefi         # Ubuntu/Debian + GNU-EFI diagnostic
+make build-puredarwin-xnu-loader # pinned XNU UEFI loader candidate
+make build-puredarwin-kc-tools  # pinned MH_FILESET builder
+XNU_KERNEL=/path/to/kernel.development make build-kernel-collection
+XNU_COLLECTION=/path/to/kernel.collection make test-puredarwin-xnu-loader
 make build-puredarwin-xnu-loader # pinned third-party XNU loader candidate
 make test-puredarwin-xnu-loader XNU_KERNEL=/path/to/kernel.development
 make build-uefi-transition-probe
@@ -223,40 +227,49 @@ fresh kernel artifact's entry bytes, symbols and candidate low-memory segment
 layout. Treat those addresses as a loader hypothesis, not a proven
 physical-load contract.
 
-## Candidate XNU loader experiment
+## Candidate XNU loader and kernel collection
 
-The development branch contains a separately built candidate based on
+The development branch keeps Debxnu's original UEFI diagnostic separate and
+adds a candidate based on
 [PureDarwin/xnu-loader](https://github.com/PureDarwin/xnu-loader), pinned to
-commit `8295cd89c184785896d007d0554b398d22d8e32f` and built with its BSD-3-Clause
-license retained. It is kept separate from `boot/uefi/main.c`, which remains
-the original diagnostic. The candidate builds on Ubuntu with GNU-EFI and
-CMake; it stages a temporary FAT ESP and attempts a QEMU/OVMF handoff of the
-pinned raw `kernel.development` artifact.
+`8295cd89c184785896d007d0554b398d22d8e32f` (BSD-3-Clause). The candidate is
+built with GNU-EFI/CMake and tested using a temporary FAT ESP under QEMU/OVMF.
 
-Run it locally after building the candidate:
+The pinned XNU workflow now requests static `SLIDE=4`. This shifts the linked
+kernel low aliases by 8 MiB and targets a low physical base of
+`0x00900000`, clear of the ACPI NVS range in the firmware map previously
+captured for bring-up. The loader keeps runtime `boot_args.kslide=0`, uses
+the image's actual low 32-bit alias as its physical destination, and refuses
+to proceed unless the full destination is covered by reclaimable UEFI memory.
+The final map at `ExitBootServices` still needs verification.
 
-```
+A separate pinned builder,
+[PureDarwin/kc-tools](https://github.com/PureDarwin/kc-tools) at
+`05e5ed6a42533cfc4330559484e74b6dedeae51e` (BSD-3-Clause), creates a
+kernel-only `MH_FILESET` collection from the exact XNU build. The host-side
+`tools/inspect-kernel-collection.py` validates its fileset header,
+`com.apple.kernel` entry, chained-fixups command, entry point and low
+physical alias. This first collection intentionally has **no boot-time kexts**;
+it exercises XNU's fileset path but is not a complete hardware boot image.
+
+Local build sequence after the pinned XNU artifact is available:
+
+```bash
 make build-puredarwin-xnu-loader
-XNU_KERNEL=/path/to/kernel.development make test-puredarwin-xnu-loader
+make build-puredarwin-kc-tools
+XNU_KERNEL=/path/to/kernel.development make build-kernel-collection
+XNU_COLLECTION=build/kernel-collection/kernel make test-puredarwin-xnu-loader
 ```
 
-The integration patch builds XNU at static `SLIDE=0` and enables an 8 MiB
-runtime slide. Before handoff, it checks that the entire physical kernel
-destination is covered by Conventional or Boot Services memory and does not
-overlap the fixed boot-info block. The QEMU smoke test requires the
-`XNU destination passed UEFI map check` serial marker before it accepts the
-kernel-jump marker. If the memory-map preflight fails, the loader refuses to
-overwrite the destination. This preflight still needs to be verified against
-the final map and reservation state at `ExitBootServices`.
+The QEMU run requires the loader's safe-destination serial marker before
+accepting the kernel-jump marker, then separately reports whether XNU banner
+or panic output appears. A jump marker alone does not prove XNU reached
+`pstart`; a panic is an early-startup result, not a usable OS. The QEMU test
+uses a temporary ESP and does not write to a physical disk or EFI partition.
 
-The smoke test records the loader's serial output and separately reports
-whether XNU banner/panic text appeared. A pre-jump marker alone is not proof
-that XNU reached `pstart`. The raw kernel is an early-entry test input, not a
-complete kernel collection or OS image.
-The exact integration findings and compatibility checks are in
-[`docs/PUREDARWIN_XNU_LOADER_EVALUATION.md`](docs/PUREDARWIN_XNU_LOADER_EVALUATION.md).
-The QEMU run uses a temporary ESP directory and does not write to a physical
-disk or the machine's EFI partition.
+See [`docs/PUREDARWIN_XNU_LOADER_EVALUATION.md`](docs/PUREDARWIN_XNU_LOADER_EVALUATION.md)
+and [`docs/XNU_BOOT_HANDOFF_REQUIREMENTS.md`](docs/XNU_BOOT_HANDOFF_REQUIREMENTS.md)
+for the source-backed ABI, slide and handoff constraints.
 
 ## Upstream
 
