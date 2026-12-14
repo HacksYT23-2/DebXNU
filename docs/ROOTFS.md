@@ -27,10 +27,15 @@ backups are intentionally retained for manual inspection and cleanup.
 
 ## Root layout
 
-The initial layout includes `/bin`, `/sbin`, `/lib`, `/usr`, `/etc`, `/dev`,
-`/proc`, `/sys`, `/run`, `/home`, `/root`, and `/var`. Mount behavior and device
-nodes remain undefined until XNU PC bring-up establishes the supported BSD and
-IOKit interfaces.
+The initial layout includes traditional command and mount paths plus Darwin-style
+locations: `/System/Library/LaunchDaemons`, `/System/Library/Frameworks`,
+`/System/Library/PrivateFrameworks`, `/System/Library/KernelCollections`,
+`/Library/LaunchDaemons`, `/Library/KernelCollections`, `/usr/libexec`,
+`/usr/lib/dyld`, `/usr/lib/system`, `/private/etc`, `/private/tmp`, and
+`/private/var`. These are directories only. They do not imply that launchd,
+dyld, frameworks, kexts, a root filesystem, or an init process are present.
+Mount behavior and device nodes remain undefined until XNU PC bring-up
+establishes the supported BSD and IOKit interfaces.
 
 ## Required before a usable system
 
