@@ -21,9 +21,8 @@ mkdir -p "$OUT"
 : > "$OUT/PROJECTS.txt"
 
 while IFS=$'\t' read -r repo project_path role || [[ -n "${repo:-}" ]]; do
-    [[ -z "${repo:-}" || "$repo" == #* ]] && continue
-    if [[ ! "$repo" =~ ^[A-Za-z0-9._-]+$ ||
-          ! "$project_path" =~ ^[A-Za-z0-9._-]+\.xcodeproj$ ]]; then
+    [[ -z "${repo:-}" || "$repo" == \\#* ]] && continue
+    if [[ ! "$repo" =~ ^[A-Za-z0-9._-]+$ || ! "$project_path" =~ ^[A-Za-z0-9._-]+\.xcodeproj$ ]]; then
         echo "Invalid Xcode project manifest row: $repo $project_path" >&2
         exit 2
     fi
