@@ -37,9 +37,9 @@ for path in "$OVMF_CODE" "$OVMF_VARS"; do
     }
 done
 
-python3 "$ROOT/tools/inspect-kernel-collection.py" \\
-    --expect-low32-base "${XNU_EXPECT_LOW32_BASE:-0x900000}" \\
-    --max-low32-end "${XNU_MAX_LOW32_END:-0x2800000}" \\
+python3 "$ROOT/tools/inspect-kernel-collection.py" \
+    --expect-low32-base "${XNU_EXPECT_LOW32_BASE:-0x900000}" \
+    --max-low32-end "${XNU_MAX_LOW32_END:-0x2800000}" \
     --require-kernel-only "$XNU_COLLECTION"
 mkdir -p "$LOG_DIR"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/debxnu-xnu-loader.XXXXXX")"
