@@ -1,7 +1,7 @@
 diff --git a/osfmk/prng/prng_random.c b/osfmk/prng/prng_random.c
 --- a/osfmk/prng/prng_random.c
 +++ b/osfmk/prng/prng_random.c
-@@ -420,6 +420,16 @@
+@@ -420,6 +420,15 @@
  void
  read_random(void * buffer, u_int numbytes)
  {
