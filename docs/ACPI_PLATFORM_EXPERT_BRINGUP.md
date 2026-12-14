@@ -36,6 +36,19 @@ The public Apple OSS XNU source tree does not provide a complete AppleACPIPlatfo
 
 That historical reference is not a substitute for verifying the license and ABI of any proposed component. Do not copy or redistribute proprietary Apple binaries without explicit rights, and do not mix an arbitrary binary from a different macOS/XNU generation into this kernel.
 
+## Archival source investigation (2026-12-14)
+
+Two additional Apple OSS source drops have now been pinned for build experiments:
+
+- `IOACPIFamily-8`, commit `cc036fa50c532d2ef738cf2a9c13f3ff00fb5b1f`, imported in December 2008. Its sources are under APSL 1.1. It supplies the ACPI family/device interfaces and an **abstract** `IOACPIPlatformExpert`; it does not supply the concrete x86 PC platform expert required to claim this panic is fixed.
+- `AppleAPIC-13`, commit `ee02d889bba858bca824daa9e0f66d9772f3b140`, imported in March 2008. Its sources are under APSL 2.0. It supplies the x86 local-APIC, IOAPIC and legacy PIC interrupt-controller kext sources; it is a dependency candidate, not an ACPI table parser or platform expert.
+
+Both repositories are now in the separate legacy-source portion of `config/xnu-kext-sources.tsv`, with compile probes in `config/xnu-kext-build-targets.tsv`. Their source pins are immutable. They are not part of the macOS 15.5 release-matched source set, and their old bundle metadata advertises older KPI versions. A successful source compile alone would still not prove that their runtime interfaces, symbols, interrupt behavior, or kernel-collection linkage are compatible with XNU 11417.
+
+A promising modern reference is PureDarwin commit `37aa1bf7ac26b17fa62f9d4c22433b0975fba8a0`. Its `PDACPIPlatformExpert` implements a real ACPI-derived x86 platform expert using IOACPIFamily and uACPI (uACPI revision `686a9a52d9ad72690406d7cada82801377d5e2fa`, MIT). The platform source includes Apple-derived APSL 2.0 portions and PureDarwin modifications. However, that PureDarwin tree targets XNU 12377, not DebXNU's XNU 11417. Its use of XNU-private IOKit, interrupt-controller and CPU interfaces must be ported and compiled against the pinned 11417 headers before any code is admitted to the boot collection. Its sources are a porting reference only at this stage; no PureDarwin binaries are copied into DebXNU.
+
+The next source task is therefore to build-probe the two archival Apple components, compare the PureDarwin platform implementation's API use with XNU 11417, and port the real platform expert plus its interrupt/CPU dependencies. The `IOPanicPlatform` fallback remains untouched.
+
 ## Do not mask the platform panic
 
 Do not remove `IOPanicPlatform`, change its panic into a successful return, or add an empty/fake platform expert to make the boot log look better. The platform expert is a real hardware-abstraction layer. Bypassing the fallback would conceal a missing prerequisite and likely cause later failures in interrupts, timers, power management, PCI, device enumeration, or storage.

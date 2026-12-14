@@ -13,3 +13,7 @@ hfs	kext	Release
 hfs	encodings-kext	Release
 msdosfs	msdosfs.kext	Release
 # Re-run source-target inventory after migrating x86_64 builds to the macOS 15 Apple Silicon runner.
+
+# Archival Apple OSS x86 platform components. These are build probes, not compatibility claims.
+IOACPIFamily	IOACPIFamily	Deployment
+AppleAPIC	AppleAPIC	Deployment

@@ -23,7 +23,8 @@ trap 'rm -f "$TMP_PROVENANCE"' EXIT
 
 {
     echo "Debxnu Apple OSS source pins"
-    echo "Release family: macOS 15.5"
+    echo "Primary release family: macOS 15.5"
+    echo "Includes explicitly documented archival x86 platform source pins."
     echo "XNU release: 11417.121.6"
     echo "Manifest: config/xnu-kext-sources.tsv"
     echo "Fetched at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"

@@ -27,10 +27,11 @@ Validation:
 - QEMU/OVMF XNU loader probe: Darwin banner reached; ACPI platform expert panic remains.
 
 Next:
-1. Implement or obtain a properly licensed x86_64 IOPlatformExpert/ACPI platform driver compatible with XNU 11417; do not fake the platform expert or bundle binary-only Apple drivers.
-2. Add matching ACPI/APIC/PCI/storage/filesystem/USB drivers and link the required boot-time KEXTs into a complete kernel collection.
-3. Boot past IOKit platform initialization, enumerate PCI/storage, mount a root filesystem, and verify read/write.
-4. Build a Darwin-compatible userspace (init, dyld, libSystem, shell, utilities, service/device management).
-5. Validate repeatable QEMU boots before any physical-machine trial.
+1. Build-probe the separately pinned archival Apple OSS IOACPIFamily-8 and AppleAPIC-13 sources against the XNU 11417 SDK; their 2008 vintage is not a compatibility guarantee.
+2. Port and build a real, properly licensed x86_64 IOPlatformExpert/ACPI platform driver compatible with XNU 11417; do not fake the platform expert or bundle binary-only Apple drivers.
+3. Add matching ACPI/APIC/PCI/storage/filesystem/USB drivers and link the required boot-time KEXTs into a complete kernel collection.
+4. Boot past IOKit platform initialization, enumerate PCI/storage, mount a root filesystem, and verify read/write.
+5. Build a Darwin-compatible userspace (init, dyld, libSystem, shell, utilities, service/device management).
+6. Validate repeatable QEMU boots before any physical-machine trial.
 
 No physical-disk installation is supported or tested. Never write the prototype to a host disk or EFI System Partition.

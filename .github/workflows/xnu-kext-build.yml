@@ -44,7 +44,7 @@ jobs:
         run: |
           SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" make prepare-xnu-deps
 
-      - name: Fetch exact macOS 15.5 Apple OSS driver sources
+      - name: Fetch pinned Apple OSS sources (macOS 15.5 release-aligned and archival x86 platform sources)
         run: bash scripts/fetch-xnu-kext-sources.sh
 
       - name: Build pinned x86_64 source targets

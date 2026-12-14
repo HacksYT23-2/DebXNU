@@ -32,6 +32,10 @@ verified to resolve to the listed immutable commit IDs.
 | IOAudioFamily | `IOAudioFamily-600.2` | Audio framework (later milestone) |
 | hfs | `hfs-683.120.3` | HFS filesystem and tools |
 | msdosfs | `msdosfs-747.120.3` | FAT filesystem and tools |
+| IOACPIFamily | `IOACPIFamily-8` (archival, 2008) | ACPI family API and abstract platform-expert base |
+| AppleAPIC | `AppleAPIC-13` (archival, 2008) | x86 local APIC, IOAPIC and legacy PIC interrupt controllers |
+
+The two archival platform entries are **not** part of Apple's macOS 15.5 release manifest. They are pinned separately from Apple's official OSS repositories because no newer public source release was found during this bring-up. Their presence in this table means only that their source is fetched and build-probed; it does not establish ABI compatibility with XNU 11417. Their source dates to 2008 and their bundle metadata declares older KPI versions. The CI attempt is intended to expose concrete compile and link incompatibilities before any source is ported or bundled.
 
 These are source checkouts, not built kernel extensions. The first candidates
 for a bootable QEMU root path are storage, a suitable QEMU storage controller,
@@ -83,7 +87,8 @@ keyboard, graphical console, networking and audio.
 
 - [x] Match the XNU 11417.121.6 source to Apple's macOS 15.5 OSS manifest.
 - [x] Pin initial Apple OSS kext/filesystem repositories by tag and commit.
-- [ ] Fetch and verify the pins in CI.
+- [x] Fetch and verify the primary release-aligned pins in CI.
+- [ ] Fetch and verify the separately pinned archival IOACPIFamily and AppleAPIC sources, then assess their build results.
 - [ ] Enumerate available Xcode targets and build logs for each selected
       kext on macOS using the same XNU 11417 SDK headers.
 - [ ] Validate each produced kext bundle, dependency graph and symbol set.

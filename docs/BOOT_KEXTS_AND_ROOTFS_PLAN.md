@@ -39,6 +39,15 @@ References inspected for this plan:
 We can use its architecture and driver categories as a checklist. Before
 using any source, header, or binary, record its exact upstream revision,
 license, ABI expectations, and whether it is compatible with XNU 11417.
+
+For the current ACPI blocker, two archival Apple OSS source drops are now
+pinned separately: IOACPIFamily-8 (2008, APSL 1.1) and AppleAPIC-13 (2008,
+APSL 2.0). They are being compiled as compatibility probes, not assumed to
+match XNU 11417. IOACPIFamily is an abstract ACPI family layer, not a concrete
+PC platform expert. PureDarwin's PDACPIPlatformExpert is a real implementation
+reference but its current source tree targets XNU 12377 and needs a source-level
+port to 11417 before it can be built or packaged here. See
+[ACPI platform expert bring-up](ACPI_PLATFORM_EXPERT_BRINGUP.md).
 Prefer source-built kexts against the exact DebXNU XNU revision and matching
 headers. If the 11417 ecosystem is too incomplete, make an explicit decision
 to move the kernel baseline to XNU 12377 rather than mixing generations.
@@ -121,7 +130,9 @@ layer exists.
 
 - [x] Confirm XNU 11417 reaches the Darwin 24.5.0 startup banner with
       the kernel-only collection in QEMU; preserve the first panic and logs.
-- [ ] Implement or obtain a properly licensed XNU-11417-compatible ACPI
+- [ ] Build-probe the archival IOACPIFamily-8 and AppleAPIC-13 sources; review
+      all compile/link failures against XNU 11417.
+- [ ] Port and build a properly licensed XNU-11417-compatible ACPI
       `IOPlatformExpert`; the current IOKit panic is
       `Unable to find driver for this platform: "ACPI"`.
 - [ ] Verify platform, APIC/IOAPIC, PCI root-bridge and device-resource
