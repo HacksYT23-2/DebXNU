@@ -116,11 +116,25 @@ pinned source and produced artifact:
 - all memory reservations required for the kernel, boot arguments, device
   tree, page tables, stacks, firmware runtime services, and other payloads.
 
-Do not select `SLIDE=12` merely because its candidate address range fits one
-Available descriptor in a captured UEFI memory map. That test does not prove
-that the static slide is valid for the linked image or that XNU's early
-bootstrap references remain consistent. The build output must be inspected
-again after every slide change.
+The current candidate integration keeps static XNU `SLIDE=0` and uses
+runtime `boot_args.kslide = 0x800000` (8 MiB). The pinned
+`i386_vm_init.c` computes the runtime slide from
+`ml_static_ptovirt(args->kaddr) - ml_static_ptovirt(KERNEL_BASE_OFFSET)`
+and panics if a non-zero `args->kslide` does not match. The candidate sets
+`kaddr = 0x00100000 + kslide`, applies local relocations and shifts segment
+targets by the same amount.
+
+The integration patch also checks the live UEFI map before the boot path
+continues. It accepts only a destination fully covered by Conventional or
+Boot Services memory and rejects the fixed boot-info area. This guard is a
+preflight against the captured map; it does not yet reserve that target
+through the final `ExitBootServices` map-key transition. The final memory
+map and all reservations still need independent validation in QEMU.
+
+Do not use the earlier static `SLIDE=12` proposal based only on a range-fit
+calculation. A fit in one captured memory map is not proof of linker output,
+bootstrap-reference, or runtime-slide correctness. Inspect the linked image
+and revalidate all placement assumptions after any build-slide change.
 
 ## UEFI finalization requirements
 
