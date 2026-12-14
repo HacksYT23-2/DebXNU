@@ -99,15 +99,15 @@ diff --git a/src/main.c b/src/main.c
 +}
 +
  EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
-@@ -316,4 +409,32 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
+@@ -316,4 +409,31 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st) {
  
    }
  
 +  {
-+    UINT64 destination = (UINT64)(UINT32)image_low + ctx.kslide;
-+    UINT64 destination_end;
 +    UINT64 image_low = 0, image_high = 0;
++    UINT64 destination, destination_end;
 +    status = macho_compute_vm_range_pub(&image_info, &image_low, &image_high);
++    destination = (UINT64)(UINT32)image_low + ctx.kslide;
 +    if (EFI_ERROR(status) || image_high <= image_low ||
 +        destination > (~(UINT64)0) - (image_high - image_low)) {
 +      log_error(L"invalid XNU destination span\r\n");
@@ -132,18 +132,11 @@ diff --git a/src/main.c b/src/main.c
 +  }
 +
  #if !defined(__aarch64__)
-*** End Patch
-
-diff --git a/src/main.c b/src/main.c
---- a/src/main.c
-+++ b/src/main.c
-@@ -628,1 +745,1 @@
--  UINT64 phys_real  = 0x100000ULL + ctx.kslide;
-+  UINT64 phys_real  = (UINT64)(UINT32)load_result.lowest_vmaddr + ctx.kslide;
-@@ -591,1 +708,1 @@
+@@ -708,1 +708,1 @@
 -    UINT64 handoff_phys_real = 0x100000ULL + ctx.kslide;
 +    UINT64 handoff_phys_real = (UINT64)(UINT32)load_result.lowest_vmaddr + ctx.kslide;
-@@ -618,10 +735,10 @@
+
+@@ -735,10 +735,10 @@
 -  /* Copy staged kernel image to its SLID physical base (0x100000 + kslide).
 -   * boot.efi physically relocates the whole image: each segment goes to
 -   * (vmaddr + kslide) & 0x3FFFFFFF, and the local relocs (base = __HIB) patch
@@ -164,6 +157,11 @@ diff --git a/src/main.c b/src/main.c
 +   * The low aliases and early bootstrap references must match the built image.
 +   * The final memory map still requires validation at ExitBootServices.
 +   * Keep the image link layout and final physical placement in agreement. */
+
+
+@@ -745,1 +745,1 @@
+-  UINT64 phys_real  = 0x100000ULL + ctx.kslide;
++  UINT64 phys_real  = (UINT64)(UINT32)load_result.lowest_vmaddr + ctx.kslide;
 
 diff --git a/src/boot.c b/src/boot.c
 --- a/src/boot.c
