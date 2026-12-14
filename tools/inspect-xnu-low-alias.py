@@ -20,7 +20,7 @@ class LayoutError(ValueError):
     pass
 
 
-def inspect(path: Path) -> tuple[list[tuple[str, int, int]], int]:
+def inspect(path: Path) -> tuple[list[tuple[str, int, int]], int, int]:
     data = path.read_bytes()
     if len(data) < HEADER.size:
         raise LayoutError("truncated Mach-O header")
