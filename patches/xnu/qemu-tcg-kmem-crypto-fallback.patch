@@ -30,8 +30,3 @@ diff --git a/osfmk/vm/vm_kern.c b/osfmk/vm/vm_kern.c
 +	}
 +
  	vm_size_t ctx_size = crypto_random_kmem_ctx_size();
-@@ -3079,2 +3093,2 @@
- 	assert(num_slots > 0);
--	if (__improbable(startup_phase < STARTUP_SUB_EARLY_BOOT)) {
-+	if (__improbable(kmem_crypto_fallback_enabled || startup_phase < STARTUP_SUB_EARLY_BOOT)) {
-*** End Patch

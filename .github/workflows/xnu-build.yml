@@ -9,6 +9,7 @@ on:
       - Makefile
       - config/build.env.example
       - scripts/build-xnu-macos.sh
+      - scripts/patch-xnu-kmem-crypto-fallback.py
       - scripts/build-puredarwin-xnu-loader.sh
       - scripts/patch-puredarwin-xnu-loader.py
       - scripts/build-puredarwin-kc-tools.sh

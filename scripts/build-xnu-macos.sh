@@ -55,6 +55,8 @@ else
   git -C "$XNU_DIR" diff --check
   echo "Applied DebXNU QEMU-only kmem crypto-provider fallback."
 fi
+python3 "$ROOT/scripts/patch-xnu-kmem-crypto-fallback.py" "$XNU_DIR"
+git -C "$XNU_DIR" diff --check
 SDKROOT="${SDKROOT:-$(xcrun --sdk macosx --show-sdk-path)}"
 [[ -d "$SDKROOT" ]] || { echo "SDKROOT does not exist: $SDKROOT" >&2; exit 2; }
 JOBS="${BUILD_JOBS:-$(sysctl -n hw.ncpu)}"
