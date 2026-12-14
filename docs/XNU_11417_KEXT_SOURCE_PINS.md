@@ -114,3 +114,10 @@ compile validation only; they do not claim release packaging completeness or
 runtime compatibility. The build also demotes only Clang's
 `unknown-warning-option` diagnostic so old warning names remain usable with
 newer compilers; substantive warnings and errors remain enabled.
+
+The IOPCIFamily probe removes only BridgeOS availability annotations from
+a temporary source copy. XNU 11417's AvailabilityInternal.h defines macOS,
+iOS, tvOS and watchOS availability, but not BridgeOS. The macOS/iOS/watchOS/
+tvOS availability annotations and all API declarations and runtime code are
+retained. The number of stripped BridgeOS-only annotations is recorded in
+BUILD_PROBE_ADAPTATIONS.txt.

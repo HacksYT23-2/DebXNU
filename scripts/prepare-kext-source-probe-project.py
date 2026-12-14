@@ -7,6 +7,11 @@ import re
 import sys
 
 RULES = {
+    "IOPCIFamily": (
+        "IOPCIFamily.xcodeproj/project.pbxproj",
+        None, None, None,
+        "strip only BridgeOS availability annotations from the copied headers; retain other platform availability annotations",
+    ),
     "IOStorageFamily": (
         "IOStorageFamily.xcodeproj/project.pbxproj",
         "60DDA4F607382C6A00FAB8B3 /* IOStorageFamily */",
@@ -39,6 +44,28 @@ def main() -> int:
         print(f"No probe adaptation defined for {a.repository}", file=sys.stderr)
         return 2
     rel, target, section, remove, reason = RULES[a.repository]
+    if a.repository == "IOPCIFamily":
+        count = 0
+        for file in a.copy_root.rglob("*"):
+            if not file.is_file() or file.suffix.lower() not in {".h", ".hpp", ".c", ".cc", ".cpp"}:
+                continue
+            try:
+                source = file.read_text(encoding="utf-8")
+            except (UnicodeDecodeError, OSError):
+                continue
+            revised, hits = re.subn(r",\s*bridgeos\([^)]*\)", "", source)
+            if hits:
+                file.write_text(revised, encoding="utf-8")
+                count += hits
+        if count == 0:
+            print("Expected BridgeOS availability annotations were not found.", file=sys.stderr)
+            return 2
+        note = f"IOPCIFamily\tBridgeOS annotations\t{count}\t{reason}\n"
+        with (a.copy_root / "DEBXNU_BUILD_PROBE_ADAPTATIONS.tsv").open("a", encoding="utf-8") as f:
+            f.write(note)
+        print(f"IOPCIFamily: removed {count} BridgeOS-only availability annotations from temporary copy.")
+        return 0
+
     project = a.copy_root / rel
     if not project.is_file():
         print(f"Missing copied Xcode project: {project}", file=sys.stderr)

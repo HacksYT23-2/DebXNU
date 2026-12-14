@@ -66,7 +66,7 @@ while IFS=$'\t' read -r repo target configuration || [[ -n "${repo:-}" ]]; do
 
     build_project="$project"
     case "$repo" in
-        IOStorageFamily|IOATAPIProtocolTransport|IOGraphics)
+        IOPCIFamily|IOStorageFamily|IOATAPIProtocolTransport|IOGraphics)
             override_root="$OUT/project-overrides/$repo"
             rm -rf "$override_root"
             mkdir -p "$override_root"
