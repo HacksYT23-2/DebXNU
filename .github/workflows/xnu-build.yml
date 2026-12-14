@@ -9,6 +9,8 @@ on:
       - Makefile
       - config/build.env.example
       - scripts/build-xnu-macos.sh
+      - scripts/build-puredarwin-xnu-loader.sh
+      - scripts/test-puredarwin-xnu-loader-qemu.sh
       - scripts/fetch-xnu.sh
       - scripts/fetch-availabilityversions.sh
       - scripts/fetch-libdispatch.sh
@@ -18,6 +20,8 @@ on:
       - scripts/prepare-xnu-trustcache-headers.sh
       - patches/xnu/**
       - tools/inspect-macho.py
+      - docs/PUREDARWIN_XNU_LOADER_EVALUATION.md
+      - docs/XNU_BOOT_HANDOFF_REQUIREMENTS.md
 
 permissions:
   contents: read
