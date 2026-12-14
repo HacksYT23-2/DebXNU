@@ -14,6 +14,31 @@ fi
 command -v xcodebuild >/dev/null || { echo "Install Xcode Command Line Tools first." >&2; exit 2; }
 command -v xcrun >/dev/null || { echo "xcrun is required." >&2; exit 2; }
 [[ -d "$XNU_DIR" ]] || { echo "Run ./scripts/fetch-xnu.sh first." >&2; exit 2; }
+
+# Apply the narrow QEMU/TCG TSC fallback only to the pinned XNU revision.
+# The UEFI loader publishes a calibrated TSCFrequency in /efi/platform;
+# upstream XNU 11417's Skylake/Kaby Lake path otherwise divides by a zero
+# CPUID 0x15 ratio under QEMU TCG before it can use that measured value.
+XNU_EXPECTED_REVISION="a1e26a70f38d1d7daa7b49b258e2f8538ad81650"
+XNU_ACTUAL_REVISION="$(git -C "$XNU_DIR" rev-parse HEAD 2>/dev/null || true)"
+if [[ "$XNU_ACTUAL_REVISION" != "$XNU_EXPECTED_REVISION" ]]; then
+  echo "Refusing to patch unexpected XNU revision: $XNU_ACTUAL_REVISION" >&2
+  echo "Expected: $XNU_EXPECTED_REVISION" >&2
+  exit 2
+fi
+XNU_TSC_PATCH="$ROOT/patches/xnu/qemu-tcg-tsc-frequency-fallback.patch"
+[[ -s "$XNU_TSC_PATCH" ]] || {
+  echo "Missing DebXNU XNU compatibility patch: $XNU_TSC_PATCH" >&2
+  exit 2
+}
+if git -C "$XNU_DIR" apply --reverse --check "$XNU_TSC_PATCH" >/dev/null 2>&1; then
+  echo "DebXNU QEMU/TCG TSC fallback is already applied."
+else
+  git -C "$XNU_DIR" apply --check "$XNU_TSC_PATCH"
+  git -C "$XNU_DIR" apply "$XNU_TSC_PATCH"
+  git -C "$XNU_DIR" diff --check
+  echo "Applied DebXNU QEMU/TCG TSC-frequency fallback."
+fi
 SDKROOT="${SDKROOT:-$(xcrun --sdk macosx --show-sdk-path)}"
 [[ -d "$SDKROOT" ]] || { echo "SDKROOT does not exist: $SDKROOT" >&2; exit 2; }
 JOBS="${BUILD_JOBS:-$(sysctl -n hw.ncpu)}"
