@@ -127,18 +127,32 @@ boot configuration. Do not set `Revision = 1` or populate
 `KC_hdrs_vaddr` until Debxnu has implemented the corresponding collection
 loader and verified the exact format and address semantics.
 
-## The kernel.development file is not the whole boot image
+## Kernel image and startup-extension delivery
 
-The pinned upstream XNU README states that testing XNU requires a kernelcache
-that links the kernel and kexts into a single bootable image. Its examples use
+The pinned upstream XNU README describes building a kernelcache that
+links the kernel and kexts into a single bootable image; its examples use
 macOS `kextcache` / `kextd` tooling. Debxnu currently has a validated
-`kernel.development` Mach-O artifact, not a constructed, verified primary
-kernel collection for this PC boot path.
+`kernel.development` Mach-O artifact, not a constructed, verified boot
+image or a target-PC driver set.
 
-The next boot milestone therefore begins by determining how to produce or
-consume the correct kernel collection and its kext payload for the pinned
-revision. A direct handoff to `kernel.development` must not be treated as
-equivalent.
+The pinned XNU `libsa/bootstrap.cpp` shows two startup-extension paths.
+It inspects the primary Mach-O header's `__PRELINK_INFO,__info` section.
+When that section contains prelinked metadata, XNU reads extensions from the
+primary kernel collection. Otherwise it calls `readBooterExtensions()`, which
+looks under the device-tree path `/chosen/memory-map` for properties whose
+names begin with `Driver-`. Each property contains a pair of 32-bit values:
+the physical address and byte length of a booter-provided kext image. XNU then
+maps and wraps those images as startup extensions.
+
+This means a primary kernel collection is the documented upstream route, but
+the pinned source also defines a booter-supplied extension route. Debxnu must
+choose and implement one complete path: either construct/consume the primary
+kernel collection with its prelinked metadata and segment layout, or place
+compatible kext images in reserved memory and describe them correctly in the
+device tree. Simply jumping to `kernel.development` with no corresponding
+extension metadata or booter-provided drivers is not a complete system boot.
+For a generic PC, the kext set must also actually support the target chipset,
+storage controller, graphics, USB, and networking hardware.
 
 ## Required implementation gates
 
