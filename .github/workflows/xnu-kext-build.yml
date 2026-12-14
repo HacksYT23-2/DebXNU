@@ -61,6 +61,7 @@ jobs:
           path: |
             build/xnu-kext-build/BUILD_STATUS.tsv
             build/xnu-kext-build/PRODUCT_INVENTORY.txt
+            build/xnu-kext-build/BUILD_PROBE_ADAPTATIONS.txt
             build/xnu-kext-build/products/
             build/xnu-kext-build/logs/
             build/third_party/apple-oss-kexts/SOURCE_REVISION.txt
