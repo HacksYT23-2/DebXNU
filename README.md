@@ -157,6 +157,7 @@ make test-xnu-entry     # QEMU: XNU 32-bit entry-contract probe
 make test-uefi-transition # UEFI -> 32-bit test transition in QEMU/OVMF
 make test-uefi          # QEMU/OVMF, temporary FAT image; logs retained
 make inspect-kernel XNU_KERNEL=/path/to/kernel.development
+make test-xnu-layout-audit # read-only segment-alias audit unit tests
 make build-rootfs       # Debian-format filesystem skeleton
 make inspect-hardware
 ~~~
@@ -202,7 +203,8 @@ without handoff. `make test-macho` exercises the host-side validator against
 valid and malformed fixtures. `make inspect-kernel
 XNU_KERNEL=/path/to/kernel.development` inspects a real XNU artifact and
 verifies its entry point is located in file-backed segment data without
-executing it. To have the QEMU diagnostic inspect a real artifact, run
+executing it. `make test-xnu-layout-audit` checks candidate low-32-bit segment aliases for address-space wrap and overlap and verifies that the entry point is file-backed. The report is an arithmetic audit only; it does not establish physical loading rules or a bootable image. See [`docs/XNU_LAYOUT_AUDIT.md`](docs/XNU_LAYOUT_AUDIT.md).
+To have the QEMU diagnostic inspect a real artifact, run
 `XNU_KERNEL=/path/to/kernel.development QEMU_MEMORY=8G make test-uefi`; the
 QEMU test logs (serial output and QEMU CPU/guest-error diagnostics) are retained
 in `build/logs/uefi-test/`. The local QEMU test defaults to 8 GiB RAM; set
