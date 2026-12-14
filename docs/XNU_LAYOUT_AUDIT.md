@@ -49,3 +49,20 @@ revision-specific boot requirements and a controlled QEMU experiment that
 loads the correct kernel image and constructs the complete handoff. A report
 from this tool must never be treated as authorization to boot from or write to
 a physical disk.
+
+
+## Verified artifact result
+
+The audit was also run against the real `kernel.development` downloaded from
+GitHub Actions run [49101725405](https://github.com/HacksYT23-2/DebXNU/actions/runs/49101725405).
+The artifact SHA-256 was
+`5803cfd500574a6cf52d7c93d4aba2aef49ae66acea6b1abc20aa1c60f912680`.
+The read-only audit passed with ten non-overlapping candidate ranges, an
+entry alias of `0x00100000`, and an overall candidate span of
+`0x00100000` through `0x017d8000` (23,953,408 bytes). The four unit tests
+also passed locally: disjoint ranges accepted; overlapping ranges rejected;
+4-GiB wrap rejected; and an entry outside file-backed bytes rejected.
+
+This result reproduces the earlier segment arithmetic for this exact artifact.
+It does not upgrade the inferred aliases into a verified load contract and
+does not make the artifact bootable.
