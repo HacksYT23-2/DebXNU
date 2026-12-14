@@ -11,7 +11,7 @@ GNU_EFI_DIR="${GNU_EFI_DIR:-/usr}"
 CMAKE_BIN="${CMAKE:-cmake}"
 JOBS="${BUILD_JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)}"
 
-for tool in git "${CMAKE_BIN}" cmake --build gcc ld objcopy; do
+for tool in git "${CMAKE_BIN}" gcc ld objcopy install sha256sum file; do
     command -v "$tool" >/dev/null 2>&1 || {
         echo "Missing required build tool: $tool" >&2
         exit 2
