@@ -14,7 +14,7 @@ QEMU-only kernel compatibility work:
 - read_random fallback to XNU's early PRNG only when debxnu_no_corecrypto=1 is explicitly passed.
 These are diagnostic-only. They do not provide production cryptography/entropy and must not be used for physical boot or real data.
 
-Driver source build (workflow run 49364554344, #7): the matching Apple OSS source pins were fetched and 11 targets attempted. IOATAFamily, HFSEncodings, and msdosfs source targets passed. Eight targets failed; see drivers/README.md in the bring-up kit and the CI artifact logs. HFS+ itself remains blocked by the missing private AppleKeyStoreFSServices.h interface. The passed driver products were not linked into the kernel collection.
+Driver source build (workflow run 49368679772, #8): 13 targets were attempted against XNU 11417.121.6 headers. IOATAFamily, HFSEncodings, msdosfs, IOACPIFamily, and AppleAPIC produced x86_64 KEXT bundles; eight targets failed (including IOPCIFamily, IOStorageFamily, IOATAPIProtocolTransport, IOHIDFamily, IOGraphics, IONetworkingFamily, IOAudioFamily, and HFS). The AppleAPIC and IOACPIFamily outputs are genuine source-built KEXT bundles, but their legacy KPI metadata and runtime compatibility have not been validated. None of these products has been loaded or linked into the kernel collection.
 
 Validation:
 - make test-macho
@@ -27,9 +27,9 @@ Validation:
 - QEMU/OVMF XNU loader probe: Darwin banner reached; ACPI platform expert panic remains.
 
 Next:
-1. Build-probe the separately pinned archival Apple OSS IOACPIFamily-8 and AppleAPIC-13 sources against the XNU 11417 SDK; their 2008 vintage is not a compatibility guarantee.
-2. Port and build a real, properly licensed x86_64 IOPlatformExpert/ACPI platform driver compatible with XNU 11417; do not fake the platform expert or bundle binary-only Apple drivers.
-3. Add matching ACPI/APIC/PCI/storage/filesystem/USB drivers and link the required boot-time KEXTs into a complete kernel collection.
+1. Compile-probe the pinned x86_64 AppleI386GenericPlatform source against XNU 11417.121.6 headers; preserve its APSL 2.0 notices and document the source revision.
+2. Port the fuller PureDarwin PDACPIPlatformExpert/uACPI path only after its XNU 12377 API dependencies are compared with 11417; a generic platform expert is not a substitute for ACPI AML/device enumeration.
+3. Resolve build/API gaps for PCI, storage, filesystem, and USB sources, then validate KEXT dependencies, KPI metadata, symbols, link order and fixups before building a complete KC.
 4. Boot past IOKit platform initialization, enumerate PCI/storage, mount a root filesystem, and verify read/write.
 5. Build a Darwin-compatible userspace (init, dyld, libSystem, shell, utilities, service/device management).
 6. Validate repeatable QEMU boots before any physical-machine trial.

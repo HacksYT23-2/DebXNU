@@ -49,6 +49,22 @@ A promising modern reference is PureDarwin commit `37aa1bf7ac26b17fa62f9d4c22433
 
 The next source task is therefore to build-probe the two archival Apple components, compare the PureDarwin platform implementation's API use with XNU 11417, and port the real platform expert plus its interrupt/CPU dependencies. The `IOPanicPlatform` fallback remains untouched.
 
+## XNU 11417 source-build results and generic platform probe
+
+The latest Apple OSS KEXT source matrix (run #8, commit `64cb4b998b`) attempted 13 targets using the XNU 11417.121.6 headers. Five produced x86_64 KEXT bundles:
+
+- `IOACPIFamily` (archival `IOACPIFamily-8`)
+- `AppleAPIC` (archival `AppleAPIC-13`)
+- `IOATAFamily`
+- `HFSEncodings`
+- `msdosfs`
+
+The other eight failed. The build logs show a mix of missing build-host tools/private interfaces and genuine source/API mismatches; those failures are tracked separately. The two archival platform bundles have **not** been loaded by XNU and their old `OSBundleLibraries` KPI declarations do not prove runtime compatibility. They are not in the current kernel-only collection.
+
+A source-level x86_64 generic platform expert is now being compile-probed from PureDarwin revision `37aa1bf7ac26b17fa62f9d4c22433b0975fba8a0`, with no binaries copied. Relevant files are `AppleI386PlatformExpert.cpp`, `AppleI386CPU.cpp`, and their headers under `src/Kernel/Extensions/AppleI386GenericPlatform`; the source is APSL 2.0 with PureDarwin modification notices. Its Info.plist matches `IOPlatformExpertDevice` with `IONameMatch=ACPI`. Its implementation initializes one boot CPU, sets up generic platform and PCI/interrupt nubs, and reads ACPI FADT data for the power-off path.
+
+This generic expert is a limited early PC platform implementation, **not a full ACPI subsystem**: it does not evaluate AML or enumerate all ACPI-described devices. The compile-only probe against the exact XNU 11417.121.6 public/private headers is tracked in `.github/workflows/xnu-platform-expert-probe.yml`; compile success will not by itself prove a valid KEXT bundle or successful runtime selection. The fuller PureDarwin `PDACPIPlatformExpert` plus uACPI remains the next porting reference, but that code currently targets XNU 12377 and must be adapted to 11417.
+
 ## Do not mask the platform panic
 
 Do not remove `IOPanicPlatform`, change its panic into a successful return, or add an empty/fake platform expert to make the boot log look better. The platform expert is a real hardware-abstraction layer. Bypassing the fallback would conceal a missing prerequisite and likely cause later failures in interrupts, timers, power management, PCI, device enumeration, or storage.

@@ -42,12 +42,16 @@ license, ABI expectations, and whether it is compatible with XNU 11417.
 
 For the current ACPI blocker, two archival Apple OSS source drops are now
 pinned separately: IOACPIFamily-8 (2008, APSL 1.1) and AppleAPIC-13 (2008,
-APSL 2.0). They are being compiled as compatibility probes, not assumed to
-match XNU 11417. IOACPIFamily is an abstract ACPI family layer, not a concrete
-PC platform expert. PureDarwin's PDACPIPlatformExpert is a real implementation
-reference but its current source tree targets XNU 12377 and needs a source-level
-port to 11417 before it can be built or packaged here. See
-[ACPI platform expert bring-up](ACPI_PLATFORM_EXPERT_BRINGUP.md).
+APSL 2.0). Both now compile into x86_64 KEXT bundles with the XNU 11417.121.6
+SDK, but they have not been loaded and the old KPI metadata still needs runtime
+validation. IOACPIFamily is an abstract ACPI family layer, not a concrete PC
+platform expert. A separate compile-only probe now targets PureDarwin's
+x86_64-adapted AppleI386GenericPlatform expert at commit
+37aa1bf7ac26b17fa62f9d4c22433b0975fba8a0. It matches the ACPI provider and
+provides a basic generic PC platform/boot-CPU layer, but it does not evaluate
+AML or provide full ACPI device enumeration. PureDarwin's fuller
+PDACPIPlatformExpert remains a reference for a source-level port from XNU 12377
+to 11417. See [ACPI platform expert bring-up](ACPI_PLATFORM_EXPERT_BRINGUP.md).
 Prefer source-built kexts against the exact DebXNU XNU revision and matching
 headers. If the 11417 ecosystem is too incomplete, make an explicit decision
 to move the kernel baseline to XNU 12377 rather than mixing generations.
@@ -130,9 +134,13 @@ layer exists.
 
 - [x] Confirm XNU 11417 reaches the Darwin 24.5.0 startup banner with
       the kernel-only collection in QEMU; preserve the first panic and logs.
-- [ ] Build-probe the archival IOACPIFamily-8 and AppleAPIC-13 sources; review
-      all compile/link failures against XNU 11417.
-- [ ] Port and build a properly licensed XNU-11417-compatible ACPI
+- [x] Build-probe archival IOACPIFamily-8 and AppleAPIC-13; both produced
+      x86_64 KEXT bundles against the XNU 11417 SDK. Runtime compatibility
+      and KPI declarations remain unverified.
+- [ ] Compile-probe the PureDarwin x86_64 AppleI386GenericPlatform source
+      against XNU 11417, then determine whether it can be linked and run as a
+      limited QEMU platform expert.
+- [ ] Port and build a properly licensed XNU-11417-compatible full ACPI
       `IOPlatformExpert`; the current IOKit panic is
       `Unable to find driver for this platform: "ACPI"`.
 - [ ] Verify platform, APIC/IOAPIC, PCI root-bridge and device-resource

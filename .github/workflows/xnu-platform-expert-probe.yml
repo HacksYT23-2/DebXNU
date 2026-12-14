@@ -1,0 +1,57 @@
+name: XNU 11417 Apple I386 platform expert source probe
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'boot/**']
+    paths:
+      - .github/workflows/xnu-platform-expert-probe.yml
+      - config/puredarwin-platform-sources.tsv
+      - scripts/probe-apple-i386-generic-platform-macos.sh
+      - docs/ACPI_PLATFORM_EXPERT_BRINGUP.md
+      - docs/BOOT_KEXTS_AND_ROOTFS_PLAN.md
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile-platform-expert:
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    steps:
+      - name: Check out DebXNU
+        uses: actions/checkout@v4
+
+      - name: Verify Apple toolchain
+        run: |
+          uname -m
+          xcodebuild -version
+          xcrun --sdk macosx --show-sdk-path
+
+      - name: Fetch pinned XNU and SDK helpers
+        run: make fetch-xnu fetch-availabilityversions fetch-libdispatch
+
+      - name: Prepare exact XNU 11417.121.6 headers
+        env:
+          RC_DARWIN_KERNEL_VERSION: "24.5.0"
+          XNU_AVAILABILITY_PL: ${{ github.workspace }}/third_party/AvailabilityVersions/availability.pl
+        run: SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" make prepare-xnu-deps
+
+      - name: Compile PureDarwin adapted x86_64 generic platform expert
+        env:
+          RC_DARWIN_KERNEL_VERSION: "24.5.0"
+          XNU_AVAILABILITY_PL: ${{ github.workspace }}/third_party/AvailabilityVersions/availability.pl
+        run: bash scripts/probe-apple-i386-generic-platform-macos.sh
+
+      - name: Upload compile-only objects and source provenance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debxnu-xnu-11417-apple-i386-platform-source-probe
+          path: build/platform-expert-probe/output/
+          if-no-files-found: warn
+          retention-days: 14
