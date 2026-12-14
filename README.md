@@ -270,6 +270,7 @@ uses a temporary ESP and does not write to a physical disk or EFI partition.
 See [`docs/PUREDARWIN_XNU_LOADER_EVALUATION.md`](docs/PUREDARWIN_XNU_LOADER_EVALUATION.md)
 and [`docs/XNU_BOOT_HANDOFF_REQUIREMENTS.md`](docs/XNU_BOOT_HANDOFF_REQUIREMENTS.md)
 for the source-backed ABI, slide and handoff constraints.
+The required boot-time driver layers and minimum Darwin root filesystem are tracked in [`docs/BOOT_KEXTS_AND_ROOTFS_PLAN.md`](docs/BOOT_KEXTS_AND_ROOTFS_PLAN.md). PureDarwin's current driver manifest targets XNU 12377 and must not be treated as binary-compatible with Debxnu's XNU 11417 kernel.
 
 ## Upstream
 
