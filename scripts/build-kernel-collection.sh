@@ -11,6 +11,7 @@ KC_BUILDER="${KC_BUILDER:-$ROOT/build/kc-tools/kc-builder}"
 XNU_KERNEL="${XNU_KERNEL:-}"
 EXPECT_BASE="${XNU_EXPECT_LOW32_BASE:-0x900000}"
 MAX_END="${XNU_MAX_LOW32_END:-0x2800000}"
+BOOT_KEXT_ROOT="${BOOT_KEXT_ROOT:-}"
 
 [[ -s "$XNU_KERNEL" ]] || {
     echo "Set XNU_KERNEL to the pinned kernel.development artifact." >&2
@@ -27,23 +28,81 @@ python3 "$ROOT/tools/inspect-macho.py" "$XNU_KERNEL"
 mkdir -p "$OUT"
 rm -f "$OUT/kernel" "$OUT/kc-builder.log"
 
-echo "Building a kernel-only MH_FILESET bring-up collection."
+KC_ARGS=(-kernel "$XNU_KERNEL")
+VALIDATION_ARGS=(--expect-low32-base "$EXPECT_BASE" --max-low32-end "$MAX_END")
+COLLECTION_KIND="kernel-only MH_FILESET bring-up collection"
+KEXT_HASHES=()
+
+if [[ -n "$BOOT_KEXT_ROOT" ]]; then
+    required_bundles=(
+        "$BOOT_KEXT_ROOT/IOACPIFamily.kext"
+        "$BOOT_KEXT_ROOT/AppleAPIC.kext"
+        "$BOOT_KEXT_ROOT/AppleI386GenericPlatform.kext"
+    )
+    for bundle in "${required_bundles[@]}"; do
+        executable="$bundle/Contents/MacOS/$(basename "$bundle" .kext)"
+        [[ -s "$bundle/Contents/Info.plist" && -s "$executable" ]] || {
+            echo "Required boot KEXT bundle is incomplete: $bundle" >&2
+            exit 2
+        }
+        header="$(file "$executable")"
+        echo "$header"
+        grep -Fq "Mach-O 64-bit bundle" <<<"$header" || {
+            echo "Expected an MH_BUNDLE executable for kc-builder, got: $header" >&2
+            exit 2
+        }
+        if grep -Fq "kext bundle" <<<"$header"; then
+            echo "Refusing MH_KEXT_BUNDLE: kc-builder does not apply x86_64 KEXTBUNDLE relocations." >&2
+            exit 2
+        fi
+        KC_ARGS+=(-kext "$bundle")
+        KEXT_HASHES+=("$bundle SHA256: $(sha256sum "$executable" | awk '{print $1}')")
+    done
+
+    required_kpi=(
+        "$BOOT_KEXT_ROOT/KPI/com.apple.kpi.iokit.kext"
+        "$BOOT_KEXT_ROOT/KPI/com.apple.kpi.libkern.kext"
+        "$BOOT_KEXT_ROOT/KPI/com.apple.kpi.private.kext"
+        "$BOOT_KEXT_ROOT/KPI/com.apple.kpi.unsupported.kext"
+    )
+    for bundle in "${required_kpi[@]}"; do
+        [[ -s "$bundle/Contents/Info.plist" ]] || {
+            echo "Required codeless KPI metadata bundle is missing: $bundle" >&2
+            exit 2
+        }
+        KC_ARGS+=(-codeless "$bundle")
+    done
+
+    VALIDATION_ARGS+=(--require-boot-kexts)
+    COLLECTION_KIND="XNU 11417 boot MH_FILESET with IOACPIFamily, AppleAPIC and AppleI386GenericPlatform"
+fi
+
+echo "Building $COLLECTION_KIND."
 echo "XNU input: $XNU_KERNEL"
 echo "kc-builder: $KC_BUILDER"
 echo "Expected low 32-bit alias base: $EXPECT_BASE"
-echo "No boot-time kexts are linked at this milestone."
+if [[ -n "$BOOT_KEXT_ROOT" ]]; then
+    echo "Boot KEXT input: $BOOT_KEXT_ROOT"
+else
+    echo "No boot-time KEXTs requested; producing a kernel-only diagnostic collection."
+fi
 
-"$KC_BUILDER" -kernel "$XNU_KERNEL" -o "$OUT/kernel" 2>&1 | tee "$OUT/kc-builder.log"
+"$KC_BUILDER" "${KC_ARGS[@]}" -o "$OUT/kernel" 2>&1 | tee "$OUT/kc-builder.log"
+if grep -Fq "x86_64 MH_KEXT_BUNDLE relocations not applied" "$OUT/kc-builder.log"; then
+    echo "kc-builder reported unhandled x86_64 MH_KEXT_BUNDLE relocations; refusing this collection." >&2
+    exit 1
+fi
+if grep -Fq "UNRESOLVED:" "$OUT/kc-builder.log"; then
+    echo "kc-builder reported unresolved kernel/KEXT symbols; refusing this collection." >&2
+    grep -F "UNRESOLVED:" "$OUT/kc-builder.log" >&2 || true
+    exit 1
+fi
 [[ -s "$OUT/kernel" ]] || {
     echo "kc-builder did not produce a collection." >&2
     exit 1
 }
 
-python3 "$ROOT/tools/inspect-kernel-collection.py" \
-    --expect-low32-base "$EXPECT_BASE" \
-    --max-low32-end "$MAX_END" \
-    --require-kernel-only \
-    "$OUT/kernel"
+python3 "$ROOT/tools/inspect-kernel-collection.py" "${VALIDATION_ARGS[@]}" "$OUT/kernel"
 
 KERNEL_SHA="$(sha256sum "$XNU_KERNEL" | awk '{print $1}')"
 KC_SHA="$(sha256sum "$OUT/kernel" | awk '{print $1}')"
@@ -51,10 +110,14 @@ printf '%s\n' \
     "XNU input: $XNU_KERNEL" \
     "XNU SHA256: $KERNEL_SHA" \
     "kc-tools commit: $PIN" \
-    "KC type: kernel-only MH_FILESET; no boot-time kexts linked" \
+    "KC type: $COLLECTION_KIND" \
     "KC SHA256: $KC_SHA" \
     "Expected low 32-bit alias base: $EXPECT_BASE" \
     > "$OUT/SOURCE_REVISION.txt"
+if [[ -n "$BOOT_KEXT_ROOT" ]]; then
+    printf '%s\n' "${KEXT_HASHES[@]}" >> "$OUT/SOURCE_REVISION.txt"
+    echo "Boot KEXT filesets and codeless KPI records were requested."
+fi
 
-echo "Kernel-only collection built and validated: $OUT/kernel"
+echo "Kernel collection built and structurally validated: $OUT/kernel"
 echo "SHA256: $KC_SHA"
