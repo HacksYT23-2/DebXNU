@@ -10,6 +10,8 @@ on:
       - config/build.env.example
       - scripts/build-xnu-macos.sh
       - scripts/build-puredarwin-xnu-loader.sh
+      - scripts/build-puredarwin-kc-tools.sh
+      - scripts/build-kernel-collection.sh
       - scripts/test-puredarwin-xnu-loader-qemu.sh
       - scripts/fetch-xnu.sh
       - scripts/fetch-availabilityversions.sh
@@ -21,6 +23,7 @@ on:
       - patches/xnu/**
       - patches/puredarwin-xnu-loader/**
       - tools/inspect-macho.py
+      - tools/inspect-kernel-collection.py
       - docs/PUREDARWIN_XNU_LOADER_EVALUATION.md
       - docs/XNU_BOOT_HANDOFF_REQUIREMENTS.md
 
