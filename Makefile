@@ -47,10 +47,10 @@ build-uefi:
 	./scripts/build-uefi.sh
 
 build-puredarwin-xnu-loader:
-	./scripts/build-puredarwin-xnu-loader.sh
+	bash ./scripts/build-puredarwin-xnu-loader.sh
 
 test-puredarwin-xnu-loader:
-	./scripts/test-puredarwin-xnu-loader-qemu.sh
+	bash ./scripts/test-puredarwin-xnu-loader-qemu.sh
 
 build-uefi-transition-probe:
 	./scripts/build-uefi-transition-probe.sh
