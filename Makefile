@@ -68,7 +68,7 @@ test-macho:
 	./scripts/test-macho-inspector.sh
 
 test-macho-bundle-inspector:
-	./scripts/test-macho-bundle-inspector.sh
+	python3 tools/test-macho-bundle-inspector.py
 
 test-xnu-entry:
 	./scripts/test-xnu-entry-contract.sh
