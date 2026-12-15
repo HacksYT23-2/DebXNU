@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-.PHONY: help check-host tools-debian fetch-xnu fetch-availabilityversions fetch-libdispatch prepare-xnu-deps build-xnu build-uefi build-uefi-transition-probe test-macho test-uefi test-xnu-entry test-uefi-transition inspect-kernel build-rootfs inspect-hardware
+.PHONY: help check-host tools-debian fetch-xnu fetch-availabilityversions fetch-libdispatch prepare-xnu-deps build-xnu build-uefi build-uefi-transition-probe test-macho test-uefi test-xnu-entry test-uefi-transition inspect-kernel test-xnu-layout-audit build-rootfs inspect-hardware
 
 help:
 	@echo "Debxnu development targets:"
@@ -17,6 +17,7 @@ help:
 	@echo "  make test-uefi-transition  Test the real UEFI long-mode-to-protected-mode transition in QEMU"
 	@echo "  make test-uefi         Run the UEFI diagnostic in QEMU/OVMF using a temporary FAT image"
 	@echo "  make inspect-kernel XNU_KERNEL=<path>  Inspect a real XNU Mach-O artifact"
+	@echo "  make test-xnu-layout-audit  Test candidate XNU low-memory segment aliases"
 	@echo "  make build-rootfs      Build the Debian-format Debxnu base-files skeleton"
 	@echo "  make inspect-hardware  Print x86_64 hardware inventory"
 
@@ -58,6 +59,9 @@ test-uefi-transition: build-uefi-transition-probe
 
 test-uefi:
 	./scripts/test-uefi-qemu.sh
+
+test-xnu-layout-audit:
+	python3 tools/test-xnu-layout-audit.py
 
 inspect-kernel:
 	@test -n "$(XNU_KERNEL)" || { echo "Usage: make inspect-kernel XNU_KERNEL=/path/to/kernel.development" >&2; exit 2; }

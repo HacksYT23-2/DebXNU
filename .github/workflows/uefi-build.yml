@@ -21,6 +21,8 @@ on:
       - scripts/test-xnu-entry-contract.sh
       - tools/make-test-macho.py
       - tools/inspect-macho.py
+      - tools/audit-xnu-layout.py
+      - tools/test-xnu-layout-audit.py
       - scripts/test-macho-inspector.sh
       - userspace/**
 
@@ -66,6 +68,9 @@ jobs:
 
       - name: Test host-side Mach-O validator
         run: make test-macho
+
+      - name: Test XNU candidate low-memory segment layout audit
+        run: make test-xnu-layout-audit
 
       - name: Test XNU 32-bit protected-mode entry contract in QEMU
         run: make test-xnu-entry
