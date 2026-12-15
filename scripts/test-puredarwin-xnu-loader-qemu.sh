@@ -12,6 +12,8 @@ QEMU_CPU="${QEMU_CPU:-max}"
 QEMU_SMP="${QEMU_SMP:-2}"
 QEMU_DEBUG_FLAGS="${QEMU_DEBUG_FLAGS:-guest_errors,cpu_reset}"
 QEMU_BOOT_ARGS="${QEMU_BOOT_ARGS:--v debug=0x219 keepsyms=1 serial=3 gopconsole=1}"
+XNU_REQUIRE_KERNEL_ONLY="${XNU_REQUIRE_KERNEL_ONLY:-1}"
+XNU_REQUIRE_BOOT_KEXTS="${XNU_REQUIRE_BOOT_KEXTS:-0}"
 TIMEOUT_SECONDS="${QEMU_TIMEOUT_SECONDS:-45}"
 LOG_DIR="${QEMU_LOG_DIR:-$ROOT/build/logs/puredarwin-xnu-loader}"
 SERIAL_LOG="$LOG_DIR/serial.log"
@@ -28,6 +30,16 @@ DEBUG_LOG="$LOG_DIR/qemu-debug.log"
     exit 2
 }
 [[ "$QEMU_SMP" =~ ^[1-9][0-9]*$ ]] || { echo "QEMU_SMP must be a positive integer." >&2; exit 2; }
+[[ "$XNU_REQUIRE_KERNEL_ONLY" == "0" || "$XNU_REQUIRE_KERNEL_ONLY" == "1" ]] || {
+    echo "XNU_REQUIRE_KERNEL_ONLY must be 0 or 1." >&2; exit 2;
+}
+[[ "$XNU_REQUIRE_BOOT_KEXTS" == "0" || "$XNU_REQUIRE_BOOT_KEXTS" == "1" ]] || {
+    echo "XNU_REQUIRE_BOOT_KEXTS must be 0 or 1." >&2; exit 2;
+}
+if [[ "$XNU_REQUIRE_KERNEL_ONLY" == "1" && "$XNU_REQUIRE_BOOT_KEXTS" == "1" ]]; then
+    echo "A kernel-only collection cannot also require boot KEXTs." >&2
+    exit 2
+fi
 
 for tool in "$QEMU_BIN" timeout python3; do
     command -v "$tool" >/dev/null 2>&1 || {
@@ -42,10 +54,17 @@ for path in "$OVMF_CODE" "$OVMF_VARS"; do
     }
 done
 
-python3 "$ROOT/tools/inspect-kernel-collection.py" \
-    --expect-low32-base "${XNU_EXPECT_LOW32_BASE:-0x900000}" \
-    --max-low32-end "${XNU_MAX_LOW32_END:-0x2800000}" \
-    --require-kernel-only "$XNU_COLLECTION"
+INSPECT_ARGS=(
+    --expect-low32-base "${XNU_EXPECT_LOW32_BASE:-0x900000}"
+    --max-low32-end "${XNU_MAX_LOW32_END:-0x2800000}"
+)
+if [[ "$XNU_REQUIRE_KERNEL_ONLY" == "1" ]]; then
+    INSPECT_ARGS+=(--require-kernel-only)
+fi
+if [[ "$XNU_REQUIRE_BOOT_KEXTS" == "1" ]]; then
+    INSPECT_ARGS+=(--require-boot-kexts)
+fi
+python3 "$ROOT/tools/inspect-kernel-collection.py" "${INSPECT_ARGS[@]}" "$XNU_COLLECTION"
 mkdir -p "$LOG_DIR"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/debxnu-xnu-loader.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
@@ -125,6 +144,17 @@ if grep -Eqi 'panic\(cpu|Debugger: Unexpected kernel trap|Debugger called: <pani
     echo "FAIL: XNU emitted a panic, trap, or reboot marker after handoff." >&2
     tail -n 180 "$SERIAL_LOG" >&2 || true
     exit 1
+fi
+
+if [[ "$XNU_REQUIRE_BOOT_KEXTS" == "1" ]]; then
+    for marker in ">>>   registered nub 'io-apic'" ">>>   registered nub 'pci'"; do
+        if ! grep -Fq "$marker" "$SERIAL_LOG"; then
+            echo "FAIL: generic platform expert did not register expected platform nub: $marker" >&2
+            tail -n 180 "$SERIAL_LOG" >&2 || true
+            exit 1
+        fi
+    done
+    echo "RESULT: generic x86 platform expert registered its IOAPIC and PCI nubs."
 fi
 
 echo "RESULT: XNU banner reached and the QEMU-only PRNG fallback ran without a detected panic during this bounded probe."

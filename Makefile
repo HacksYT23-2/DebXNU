@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-.PHONY: help check-host tools-debian fetch-xnu fetch-availabilityversions fetch-libdispatch prepare-xnu-deps build-xnu build-uefi build-puredarwin-xnu-loader build-puredarwin-kc-tools build-kernel-collection build-uefi-transition-probe test-macho test-uefi test-xnu-entry test-uefi-transition test-puredarwin-xnu-loader inspect-kernel build-rootfs inspect-hardware
+.PHONY: help check-host tools-debian fetch-xnu fetch-availabilityversions fetch-libdispatch prepare-xnu-deps build-xnu build-uefi build-puredarwin-xnu-loader build-puredarwin-kc-tools build-kernel-collection build-uefi-transition-probe test-macho test-uefi test-xnu-entry test-uefi-transition test-puredarwin-xnu-loader test-macho-bundle-inspector inspect-kernel build-rootfs inspect-hardware
 
 help:
 	@echo "Debxnu development targets:"
@@ -17,6 +17,7 @@ help:
 	@echo "  make test-puredarwin-xnu-loader   Test XNU_COLLECTION=... under QEMU/OVMF (build loader first)"
 	@echo "  make build-uefi-transition-probe  Build isolated UEFI long-mode exit test"
 	@echo "  make test-macho        Test the host-side Mach-O validator with valid and malformed fixtures"
+	@echo "  make test-macho-bundle-inspector  Test x86_64 MH_BUNDLE header validation"
 	@echo "  make test-xnu-entry    Test the pinned XNU 32-bit protected-mode entry contract in QEMU"
 	@echo "  make test-uefi-transition  Test the real UEFI long-mode-to-protected-mode transition in QEMU"
 	@echo "  make test-uefi         Run the UEFI diagnostic in QEMU/OVMF using a temporary FAT image"
@@ -65,6 +66,9 @@ build-uefi-transition-probe:
 
 test-macho:
 	./scripts/test-macho-inspector.sh
+
+test-macho-bundle-inspector:
+	python3 tools/test-macho-bundle-inspector.py
 
 test-xnu-entry:
 	./scripts/test-xnu-entry-contract.sh
