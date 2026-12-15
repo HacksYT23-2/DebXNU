@@ -46,7 +46,7 @@ The archive contains ten AML SSDTs. Seven are enabled in `ACPI -> Add`:
 | `SSDT-AWAC.aml` | Yes | Table named for AWAC handling; requires comparison with the platform's original ACPI namespace before any port. |
 | `SSDT-EC-USBX-LAPTOP.aml` | Yes | Adds laptop embedded-controller / USBX compatibility objects under the configured ACPI paths. |
 | `SSDT-PLUG-DRTNIA.aml` | Yes | Adds CPU `plugin-type` properties through several possible CPU namespace paths. The actual matched CPU path must be confirmed against the firmware DSDT. |
-| `SSDT-USB-Reset.aml` | Yes | Adds a Darwin-conditional USB reset-related method for the XHC/RHUB path. |
+| `SSDT-USB-Reset.aml` | Yes | Defines a Darwin-conditional `_STA` override for the XHC/RHUB namespace; the AML returns zero for Darwin and `0x0F` otherwise, effectively hiding that namespace on macOS. Its platform effect must be checked against the original DSDT. |
 | `SSDT-XOSI.aml` | Yes | Implements an `XOSI` method that changes the result of Windows `_OSI` queries when the OS reports Darwin. |
 | `SSDT-PNLF-CFL.aml` | Yes | Creates a PNLF backlight-control device beneath the integrated graphics path. |
 | `SSDT-GPRW.aml` | Yes | Supplies a `GPRW` wrapper; the config also renames the original `GPRW` method to `XPRW`. |
