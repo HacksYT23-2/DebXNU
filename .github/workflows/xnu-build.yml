@@ -31,6 +31,9 @@ on:
       - tools/inspect-macho.py
       - tools/inspect-xnu-low-alias.py
       - tools/inspect-kernel-collection.py
+      - tools/inspect-macho-bundle.py
+      - tools/test-macho-bundle-inspector.py
+      - scripts/test-macho-bundle-inspector.sh
       - tools/inspect-kernel-collection.py
       - docs/PUREDARWIN_XNU_LOADER_EVALUATION.md
       - docs/XNU_BOOT_HANDOFF_REQUIREMENTS.md
@@ -241,6 +244,9 @@ jobs:
         with:
           name: debxnu-xnu-11417-boot-kexts
           path: build/boot-kexts
+
+      - name: Test MH_BUNDLE input validator
+        run: make test-macho-bundle-inspector
 
       - name: Build and validate boot MH_FILESET
         env:
