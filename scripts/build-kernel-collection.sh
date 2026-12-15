@@ -45,16 +45,13 @@ if [[ -n "$BOOT_KEXT_ROOT" ]]; then
             echo "Required boot KEXT bundle is incomplete: $bundle" >&2
             exit 2
         }
-        header="$(file "$executable")"
-        echo "$header"
-        grep -Fq "Mach-O 64-bit bundle" <<<"$header" || {
-            echo "Expected an MH_BUNDLE executable for kc-builder, got: $header" >&2
-            exit 2
-        }
-        if grep -Fq "kext bundle" <<<"$header"; then
-            echo "Refusing MH_KEXT_BUNDLE: kc-builder does not apply x86_64 KEXTBUNDLE relocations." >&2
-            exit 2
-        fi
+        file "$executable"
+        # Validate the Mach-O header itself. GNU/BSD `file` output is
+        # human-oriented and may insert the architecture name between
+        # "64-bit" and "bundle" (for example, "Mach-O 64-bit x86_64 bundle").
+        # The pinned kc-builder specifically needs MH_BUNDLE (0x8), not
+        # MH_KEXT_BUNDLE (0xB).
+        python3 "$ROOT/tools/inspect-macho-bundle.py" "$executable"
         KC_ARGS+=(-kext "$bundle")
         KEXT_HASHES+=("$bundle SHA256: $(sha256sum "$executable" | awk '{print $1}')")
     done
