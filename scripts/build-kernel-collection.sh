@@ -12,6 +12,7 @@ XNU_KERNEL="${XNU_KERNEL:-}"
 EXPECT_BASE="${XNU_EXPECT_LOW32_BASE:-0x900000}"
 MAX_END="${XNU_MAX_LOW32_END:-0x2800000}"
 BOOT_KEXT_ROOT="${BOOT_KEXT_ROOT:-}"
+INCLUDE_HP_I2C_PROBE="${INCLUDE_HP_I2C_PROBE:-0}"
 
 [[ -s "$XNU_KERNEL" ]] || {
     echo "Set XNU_KERNEL to the pinned kernel.development artifact." >&2
@@ -23,6 +24,15 @@ BOOT_KEXT_ROOT="${BOOT_KEXT_ROOT:-}"
     exit 2
 }
 chmod +x "$KC_BUILDER"
+
+if [[ "$INCLUDE_HP_I2C_PROBE" == "1" && -z "$BOOT_KEXT_ROOT" ]]; then
+    echo "INCLUDE_HP_I2C_PROBE=1 requires BOOT_KEXT_ROOT." >&2
+    exit 2
+fi
+if [[ "$INCLUDE_HP_I2C_PROBE" != "0" && "$INCLUDE_HP_I2C_PROBE" != "1" ]]; then
+    echo "INCLUDE_HP_I2C_PROBE must be 0 or 1." >&2
+    exit 2
+fi
 
 python3 "$ROOT/tools/inspect-macho.py" "$XNU_KERNEL"
 mkdir -p "$OUT"
@@ -70,8 +80,21 @@ if [[ -n "$BOOT_KEXT_ROOT" ]]; then
         KC_ARGS+=(-codeless "$bundle")
     done
 
+    if [[ "$INCLUDE_HP_I2C_PROBE" == "1" ]]; then
+        bundle="$BOOT_KEXT_ROOT/DebXNUIntelLPSSProbe.kext"
+        executable="$bundle/Contents/MacOS/DebXNUIntelLPSSProbe"
+        [[ -s "$bundle/Contents/Info.plist" && -s "$executable" ]] || {
+            echo "Optional HP I2C probe bundle is incomplete: $bundle" >&2
+            exit 2
+        }
+        python3 "$ROOT/tools/inspect-macho-bundle.py" "$executable"
+        KC_ARGS+=(-kext "$bundle")
+        KEXT_HASHES+=("$bundle SHA256: $(sha256sum "$executable" | cut -d " " -f1)")
+        COLLECTION_KIND="XNU 11417 boot MH_FILESET with base platform KEXTs and optional HP Intel LPSS probe"
+    else
+        COLLECTION_KIND="XNU 11417 boot MH_FILESET with IOACPIFamily, AppleAPIC and AppleI386GenericPlatform"
+    fi
     VALIDATION_ARGS+=(--require-boot-kexts)
-    COLLECTION_KIND="XNU 11417 boot MH_FILESET with IOACPIFamily, AppleAPIC and AppleI386GenericPlatform"
 fi
 
 echo "Building $COLLECTION_KIND."
@@ -80,6 +103,7 @@ echo "kc-builder: $KC_BUILDER"
 echo "Expected low 32-bit alias base: $EXPECT_BASE"
 if [[ -n "$BOOT_KEXT_ROOT" ]]; then
     echo "Boot KEXT input: $BOOT_KEXT_ROOT"
+    echo "HP I2C read-only probe included: $INCLUDE_HP_I2C_PROBE"
 else
     echo "No boot-time KEXTs requested; producing a kernel-only diagnostic collection."
 fi
