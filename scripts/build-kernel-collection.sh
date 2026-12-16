@@ -81,16 +81,22 @@ if [[ -n "$BOOT_KEXT_ROOT" ]]; then
     done
 
     if [[ "$INCLUDE_HP_I2C_PROBE" == "1" ]]; then
-        bundle="$BOOT_KEXT_ROOT/DebXNUIntelLPSSProbe.kext"
-        executable="$bundle/Contents/MacOS/DebXNUIntelLPSSProbe"
-        [[ -s "$bundle/Contents/Info.plist" && -s "$executable" ]] || {
-            echo "Optional HP I2C probe bundle is incomplete: $bundle" >&2
-            exit 2
-        }
-        python3 "$ROOT/tools/inspect-macho-bundle.py" "$executable"
-        KC_ARGS+=(-kext "$bundle")
-        KEXT_HASHES+=("$bundle SHA256: $(sha256sum "$executable" | cut -d " " -f1)")
-        COLLECTION_KIND="XNU 11417 boot MH_FILESET with base platform KEXTs and optional HP Intel LPSS probe"
+        optional_hp_probes=(
+            DebXNUIntelLPSSProbe
+            DebXNUHPACPIResourceProbe
+        )
+        for name in "${optional_hp_probes[@]}"; do
+            bundle="$BOOT_KEXT_ROOT/$name.kext"
+            executable="$bundle/Contents/MacOS/$name"
+            [[ -s "$bundle/Contents/Info.plist" && -s "$executable" ]] || {
+                echo "Optional HP probe bundle is incomplete: $bundle" >&2
+                exit 2
+            }
+            python3 "$ROOT/tools/inspect-macho-bundle.py" "$executable"
+            KC_ARGS+=(-kext "$bundle")
+            KEXT_HASHES+=("$bundle SHA256: $(sha256sum "$executable" | cut -d " " -f1)")
+        done
+        COLLECTION_KIND="XNU 11417 boot MH_FILESET with base platform KEXTs and optional HP LPSS/ACPI probes"
     else
         COLLECTION_KIND="XNU 11417 boot MH_FILESET with IOACPIFamily, AppleAPIC and AppleI386GenericPlatform"
     fi
@@ -103,7 +109,7 @@ echo "kc-builder: $KC_BUILDER"
 echo "Expected low 32-bit alias base: $EXPECT_BASE"
 if [[ -n "$BOOT_KEXT_ROOT" ]]; then
     echo "Boot KEXT input: $BOOT_KEXT_ROOT"
-    echo "HP I2C read-only probe included: $INCLUDE_HP_I2C_PROBE"
+    echo "Optional HP LPSS/ACPI probes included: $INCLUDE_HP_I2C_PROBE"
 else
     echo "No boot-time KEXTs requested; producing a kernel-only diagnostic collection."
 fi
