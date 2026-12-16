@@ -135,7 +135,7 @@ parse_extended_interrupt(
     size_t i;
     int status;
 
-    if (descriptor_length < 11u)
+    if (descriptor_length < 10u)
         return DEBXNU_ACPI_RESOURCE_TRUNCATED;
 
     descriptor_payload_length = read_le16(descriptor + 1);
