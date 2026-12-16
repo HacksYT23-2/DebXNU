@@ -81,8 +81,8 @@ test-dw-i2c-readonly:
 	@tmp=$$(mktemp); trap 'rm -f "$$tmp"' EXIT; \
 		$(CC) -std=c11 -Wall -Wextra -Werror -pedantic \
 			drivers/i2c/designware/dw_i2c_readonly.c \
-			tools/test-dw-i2c-readonly.c -o "$tmp"; \
-		"$tmp"
+			tools/test-dw-i2c-readonly.c -o "$$tmp"; \
+		"$$tmp"
 
 test-acpi-resources:
 	@tmp=$$(mktemp); trap 'rm -f "$$tmp"' EXIT; \
