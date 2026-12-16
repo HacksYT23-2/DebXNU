@@ -199,6 +199,8 @@ The supplied `dsdt.dsl` was correlated with `input-devices.txt` and `input-kerne
 - DSDT `TPAD` I2C resource: 7-bit slave address `0x15`, controller `\\_SB.PCI0.I2C0`, bus speed `0x00061A80` (400,000 Hz).
 - DSDT `TPAD` active `_CRS` interrupt resource: `SBFI` is an ACPI Interrupt descriptor for interrupt `0x4A` (decimal 74), level-triggered, active-high, exclusive-and-wake. The separately defined `SBFG` GPIO resource points to `\\_SB.PCI0.GPI0` pin `0x32` (decimal 50), but `_CRS` contains a literal `If (Zero)` branch around `SBFG`, so that GPIO descriptor is not selected by the active return path. Linux's supplied logs do not identify the routed interrupt number; runtime routing still needs correlation.
 
+The same interrupt snapshot reports Linux IRQ 16 as `IR-IO-APIC 16-fasteoi`, shared by `idma64.0`, `i2c_designware.0`, and `i801_smbus`. This is a separate controller/platform interrupt grouping; it should not be confused with the ELAN touchpad's IRQ 74.
+
 The uploaded `/proc/interrupts` output now provides a direct runtime correlation for that resource:
 
 ```
