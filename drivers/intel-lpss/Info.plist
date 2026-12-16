@@ -4,6 +4,8 @@
 <dict>
   <key>CFBundleDevelopmentRegion</key>
   <string>en</string>
+  <key>CFBundleExecutable</key>
+  <string>DebXNUIntelLPSSProbe</string>
   <key>CFBundleIdentifier</key>
   <string>org.debxnu.driver.IntelLPSSProbe</string>
   <key>CFBundleInfoDictionaryVersion</key>
@@ -16,6 +18,13 @@
   <string>0.1.0</string>
   <key>CFBundleVersion</key>
   <string>0.1.0</string>
+  <key>OSBundleLibraries</key>
+  <dict>
+    <key>com.apple.kpi.iokit</key>
+    <string>8.7.2</string>
+    <key>com.apple.kpi.libkern</key>
+    <string>8.7.2</string>
+  </dict>
   <key>OSBundleRequired</key>
   <string>Root</string>
   <key>IOKitPersonalities</key>
