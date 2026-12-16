@@ -116,3 +116,72 @@ The following are not present in this archive and must not be guessed:
 - Verified mapping between logical USB port names and physical laptop ports.
 
 This document intentionally records only configuration evidence and explicit unknowns. It does not claim that the supplied EFI proves DebXNU compatibility or that the laptop is currently supported.
+
+
+## Linux firmware and hardware capture
+
+A live Linux inventory and raw `acpidump -b` capture were supplied in `debxnu-hardware-report.tar.gz`. The archive was inspected in place; the original DSDT/SSDT binaries and full PCI dump are not copied into this public repository.
+
+### Firmware table inventory
+
+The capture contains:
+
+- One OEM DSDT: 266,756 bytes, revision 2, OEM ID `HPQOEM`, OEM table ID `85FA`.
+- 23 OEM SSDTs, including separate CPU power-management tables with OEM table IDs such as `Cpu0Cst`, `Cpu0Ist`, `Cpu0Psd`, `Cpu0Hwp`, `HwpLvt`, `ApIst`, `ApHwp`, `ApPsd`, and `ApCst`.
+- FADT (`FACP`), FACS, MADT (`APIC`), DMAR, MCFG, HPET, LPIT, ECDT, DBG2, DBGP, BGRT, FPDT, WSMT, and additional OEM/platform tables.
+
+All standard ACPI SDT headers examined had lengths matching their files and valid zero-sum checksums. FACS is a different ACPI structure and is not validated with the ordinary SDT checksum rule. This is a header-level integrity check, not a semantic AML validation.
+
+The MADT reports:
+- Local APIC MMIO base `0xFEE00000`.
+- I/O APIC MMIO base `0xFEC00000`, GSI base 0.
+- Eight enabled processor Local APIC entries and eight disabled entries.
+- Two interrupt-source override entries (legacy IRQ 0 to GSI 2, and IRQ 9 to GSI 9).
+
+The MCFG table describes PCI segment 0, buses 0–255, with ECAM base `0xE0000000`.
+
+The DMAR table is present. Its captured structures include two DRHD units and two RMRR regions. The raw capture should be used for any future detailed DMA-remapping analysis; these structures are not a substitute for testing VT-d behavior.
+
+### Live PCI device IDs
+
+The supplied `lspci -nnvv` output identifies these important devices:
+
+| PCI address | Device | Vendor:device | Linux driver in use |
+|---|---|---|---|
+| `00:02.0` | Intel UHD Graphics 630 | `8086:3e9b` | `i915` |
+| `00:14.0` | Intel Cannon Lake xHCI USB 3.1 controller | `8086:a36d` | `xhci_hcd` |
+| `00:15.0` | Intel Cannon Lake Serial IO I2C Controller #0 | `8086:a368` | `intel-lpss` |
+| `00:1f.0` | Intel HM370 LPC/eSPI controller | `8086:a30d` | platform-managed |
+| `00:1f.3` | Intel Cannon Lake PCH cAVS audio | `8086:a348` | `snd_hda_intel` |
+| `00:1f.4` | Intel SMBus controller | `8086:a323` | `i801_smbus` |
+| `00:1f.5` | Intel SPI controller | `8086:a324` | `intel-spi` |
+| `01:00.0` | NVIDIA GeForce GTX 1050 3 GB Max-Q (GP107M) | `10de:1c91` | `nvidia` |
+| `01:00.1` | NVIDIA HDMI/DP audio function | `10de:0fb9` | `snd_hda_intel` |
+| `02:00.0` | Samsung SM951/PM951 NVMe controller | `144d:a802` | `nvme` |
+| `03:00.0` | Realtek RTL8111/8168 Ethernet | `10ec:8168` | `r8169` |
+| `04:00.0` | Alcor Micro AU6625 card reader | `1aea:6625` | `alcor_pci` |
+| `05:00.0` | Intel Wireless-AC 9260 | `8086:2526` | `iwlwifi` |
+
+This confirms that the NVIDIA GPU is physically present and initialized by Linux even though the supplied OpenCore configuration disables it for macOS. It should be treated as an optional device in the initial DebXNU bring-up, not as absent hardware.
+
+The PCI inventory also confirms that I2C Controller #0 is at `00:15.0` and is bound to the Linux `intel-lpss` driver. This gives the I2C investigation a concrete PCI function to correlate with the ACPI namespace.
+
+### USB snapshot
+
+The point-in-time `lsusb -tv` output reports an xHCI USB 2 root hub with 16 ports and an xHCI SuperSpeed root hub with 8 ports. The currently attached USB devices include a Quanta `0408:5300` webcam and Intel Bluetooth `8087:0025`. This snapshot does not prove the complete physical connector map or all possible port assignments.
+
+### Touchpad HID candidates in the OEM DSDT
+
+The raw DSDT contains conditional AML string constants for `ELAN0710`, `ELAN2097`, and `SYNA2393` in touchpad-related namespace code. These strings are useful candidates, but a raw byte search cannot establish which branch evaluates active on this firmware. The exact active HID/CID and its parent I2C controller path remain unconfirmed until the DSDT is disassembled and correlated with the live Linux input-device binding.
+
+### Sensitive ACPI table handling
+
+The capture also includes an ACPI `MSDM` table. Its payload was deliberately not inspected or copied into this repository because MSDM can contain an OEM Windows product key. Keep the original hardware report private; do not publish the archive or its MSDM table.
+
+## Updated platform bring-up priorities
+
+1. Build a reproducible AML disassembly/namespace report for the OEM DSDT and 23 SSDTs, preserving the original firmware tables unchanged.
+2. Correlate the DSDT's I2C controller devices with PCI function `00:15.0` (`8086:a368`) and resolve the active touchpad HID from the live input stack.
+3. Implement/validate the ACPI platform expert, MADT/APIC discovery, timer setup, and PCI configuration-space enumeration before attempting graphics or peripheral drivers.
+4. Treat DMAR/VT-d setup as a separate milestone; the presence of the DMAR table alone does not mean DMA remapping is initialized by DebXNU.
+5. Use the PCI IDs above as the first hardware compatibility matrix for this laptop, with the Linux driver names serving only as identification clues—not as drivers that can be loaded by XNU.
