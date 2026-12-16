@@ -1,6 +1,7 @@
 #include <IOKit/IOLib.h>
 #include <IOKit/IOService.h>
 #include <IOKit/IOMemoryDescriptor.h>
+#include <IOKit/IODeviceMemory.h>
 #include <IOKit/pci/IOPCIDevice.h>
 
 #include "../i2c/designware/dw_i2c_readonly.h"
