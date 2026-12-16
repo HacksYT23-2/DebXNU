@@ -46,6 +46,14 @@ Run \`make test-acpi-resources\` for the host-side descriptor fixture and malfor
 
 The optional collection flag \`INCLUDE_HP_I2C_PROBE=1\` now adds both the Intel LPSS component probe and the ELAN0710 ACPI resource probe. With the flag unset (the default), the boot collection remains unchanged.
 
+### HID-over-I2C descriptor decoder
+
+The pure-C decoder in \`drivers/hid/i2c_hid/i2c_hid_descriptor.c\` validates and decodes the 30-byte HID-over-I2C device descriptor. It records the report/input/output/command/data register addresses, transfer lengths, protocol version, and vendor/product/version IDs.
+
+The protocol layout is referenced from Linux's public HID-over-I2C header; no Linux or GPL driver implementation is copied into DebXNU. The current decoder does not access the bus or fetch the descriptor from the physical ELAN device. The regression fixture uses the known ELAN vendor/product IDs synthetically; the physical descriptor contents remain unobserved.
+
+Run \`make test-i2c-hid-descriptor\` for ten host-side tests covering valid field decoding, optional output support, size/version errors, invalid registers, transfer bounds, and null arguments.
+
 ## Remaining driver work
 
 The full native stack is intentionally split into testable layers:
