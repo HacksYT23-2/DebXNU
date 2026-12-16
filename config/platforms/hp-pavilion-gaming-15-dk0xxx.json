@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "platform": {
+    "id": "hp-pavilion-gaming-15-dk0xxx",
+    "cpu": "Intel Core i5-9300H (Coffee Lake-H)",
+    "integrated_graphics": "Intel UHD Graphics 630",
+    "discrete_graphics": "NVIDIA GTX 1050 Max-Q (optional; disabled in supplied macOS EFI)"
+  },
+  "i2c_controller": {
+    "kind": "intel-lpss-designware",
+    "pci_address": "00:15.0",
+    "vendor_id": "0x8086",
+    "device_id": "0xa368",
+    "pci_match_value": "0xa3688086",
+    "linux_driver": "intel-lpss",
+    "component_type_register": "0x0fc",
+    "component_version_register": "0x0f8",
+    "component_parameter_register": "0x0f4",
+    "expected_component_type": "0x44570140",
+    "register_access_policy": "read-only during initial probe"
+  },
+  "touchpad": {
+    "acpi_path": "\\_SB.PCI0.I2C0.TPAD",
+    "hid": "ELAN0710",
+    "compatible_id": "PNP0C50",
+    "linux_input_name": "ELAN0710:01 04F3:30ED Touchpad",
+    "vendor_id": "0x04f3",
+    "product_id": "0x30ed",
+    "i2c_address_7bit": "0x15",
+    "bus_frequency_hz": 400000,
+    "linux_transport_driver": "hid-multitouch",
+    "interrupt": {
+      "acpi_resource_name": "SBFI",
+      "acpi_interrupt_number": 74,
+      "linux_irq_number": 74,
+      "linux_irq_domain": "IR-IO-APIC",
+      "linux_flow_handler": "fasteoi",
+      "trigger": "level",
+      "polarity": "active-high",
+      "sharing": "exclusive",
+      "wake_capable": true,
+      "counter_at_capture": 39891
+    },
+    "alternate_gpio_resource": {
+      "acpi_resource_name": "SBFG",
+      "controller_acpi_path": "\\_SB.PCI0.GPI0",
+      "pin": 50,
+      "selected_by_active_crs": false
+    }
+  },
+  "evidence": {
+    "firmware_tables": "user-supplied OEM DSDT plus 23 SSDTs, disassembled with ACPICA",
+    "linux_inventory": "lspci -nnvv, lsusb -tv, /proc/bus/input/devices, journalctl -k, /proc/interrupts",
+    "interrupt_correlation": "DSDT active _CRS Interrupt() value 0x4a matches Linux IRQ 74",
+    "upstream_controller_reference": {
+      "repository": "https://github.com/VoodooI2C/VoodooI2C",
+      "commit": "f8371ef39a1fe581cb85382a09315df359f0bd14",
+      "license": "GPL-3.0",
+      "notes": "Upstream README lists PCI ID 8086:a368 as supported; source must be audited/ported, not copied into the MIT-licensed DebXNU core."
+    }
+  }
+}
