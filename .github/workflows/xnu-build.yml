@@ -213,7 +213,7 @@ jobs:
       - name: Verify relocatable boot KEXT bundle file types and metadata
         run: |
           set -euo pipefail
-          for name in IOACPIFamily AppleAPIC AppleI386GenericPlatform DebXNUIntelLPSSProbe; do
+          for name in IOACPIFamily AppleAPIC AppleI386GenericPlatform DebXNUIntelLPSSProbe DebXNUHPACPIResourceProbe; do
             bundle="build/boot-kexts/$name.kext"
             binary="$bundle/Contents/MacOS/$name"
             test -s "$bundle/Contents/Info.plist"
@@ -226,6 +226,7 @@ jobs:
           done
           test -s build/boot-kexts/SOURCE_REVISION.txt
           grep -Fq "DebXNUIntelLPSSProbe" build/boot-kexts/SOURCE_REVISION.txt
+          grep -Fq "DebXNUHPACPIResourceProbe" build/boot-kexts/SOURCE_REVISION.txt
           find build/boot-kexts/KPI -name Info.plist -type f -print -exec plutil -lint {} \;
 
       - name: Upload XNU 11417 boot KEXT bundles
