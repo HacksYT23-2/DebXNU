@@ -36,6 +36,7 @@ on:
       - config/platforms/**
       - drivers/**
       - tools/test-acpi-resource-parser.c
+      - tools/test-i2c-hid-descriptor.c
       - tools/test-dw-i2c-readonly.c
       - tools/validate-hp-platform-profile.py
       - tools/test-hp-platform-profile.py
@@ -60,7 +61,7 @@ jobs:
       - name: Check out Debxnu
         uses: actions/checkout@v4
       - name: Test the evidence-backed HP Pavilion profile and DesignWare decoder
-        run: make test-hp-platform-profile test-dw-i2c-readonly test-acpi-resources
+        run: make test-hp-platform-profile test-dw-i2c-readonly test-acpi-resources test-i2c-hid-descriptor
 
   build-xnu:
     runs-on: macos-15-intel
