@@ -68,6 +68,21 @@ static void test_skips_unknown_small_descriptor(void)
     assert(set.interrupt_count == 0u);
 }
 
+static void test_skips_non_i2c_serialbus_descriptor(void)
+{
+    uint8_t resources[sizeof(hp_tpad_resources)];
+    struct debxnu_acpi_resource_set set;
+
+    memcpy(resources, hp_tpad_resources, sizeof(resources));
+    resources[5] = 2u; /* SPI SerialBusType: valid, but not an I2C resource. */
+
+    assert(debxnu_acpi_parse_resource_template(
+        resources, sizeof(resources), &set) == DEBXNU_ACPI_RESOURCE_OK);
+    assert(set.i2c_count == 0u);
+    assert(set.interrupt_count == 1u);
+    assert(set.interrupt[0].interrupts[0] == 74u);
+}
+
 static void test_rejects_truncated_large_descriptor(void)
 {
     const uint8_t resources[] = {0x8e, 0x10, 0x00, 0x01, 0x00};
@@ -132,11 +147,12 @@ int main(void)
 {
     test_hp_touchpad_resources();
     test_skips_unknown_small_descriptor();
+    test_skips_non_i2c_serialbus_descriptor();
     test_rejects_truncated_large_descriptor();
     test_rejects_i2c_address_out_of_range();
     test_rejects_missing_end_tag();
     test_rejects_invalid_interrupt_count();
     test_rejects_null_arguments();
-    puts("ACPI resource parser tests: PASS (7 tests)");
+    puts("ACPI resource parser tests: PASS (8 tests)");
     return 0;
 }
