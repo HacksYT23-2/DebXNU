@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-.PHONY: help check-host tools-debian fetch-xnu fetch-availabilityversions fetch-libdispatch prepare-xnu-deps build-xnu build-uefi build-puredarwin-xnu-loader build-puredarwin-kc-tools build-kernel-collection build-uefi-transition-probe test-macho test-uefi test-xnu-entry test-uefi-transition test-puredarwin-xnu-loader test-macho-bundle-inspector inspect-kernel build-rootfs inspect-hardware test-hp-platform-profile test-dw-i2c-readonly test-acpi-resources
+.PHONY: help check-host tools-debian fetch-xnu fetch-availabilityversions fetch-libdispatch prepare-xnu-deps build-xnu build-uefi build-puredarwin-xnu-loader build-puredarwin-kc-tools build-kernel-collection build-uefi-transition-probe test-macho test-uefi test-xnu-entry test-uefi-transition test-puredarwin-xnu-loader test-macho-bundle-inspector inspect-kernel build-rootfs inspect-hardware test-hp-platform-profile test-dw-i2c-readonly test-acpi-resources test-i2c-hid-descriptor
 
 help:
 	@echo "Debxnu development targets:"
@@ -21,6 +21,7 @@ help:
 	@echo "  make test-hp-platform-profile    Validate HP Pavilion hardware profile and regressions"
 	@echo "  make test-dw-i2c-readonly        Test DesignWare I2C component decoder"
 	@echo "  make test-acpi-resources         Test bounded ACPI I2C/interrupt resource parser"
+	@echo "  make test-i2c-hid-descriptor    Test HID-over-I2C descriptor decoder"
 	@echo "  make test-xnu-entry    Test the pinned XNU 32-bit protected-mode entry contract in QEMU"
 	@echo "  make test-uefi-transition  Test the real UEFI long-mode-to-protected-mode transition in QEMU"
 	@echo "  make test-uefi         Run the UEFI diagnostic in QEMU/OVMF using a temporary FAT image"
@@ -89,6 +90,13 @@ test-acpi-resources:
 		$(CC) -std=c11 -Wall -Wextra -Werror -pedantic \
 			drivers/acpi/acpi_resource_parser.c \
 			tools/test-acpi-resource-parser.c -o "$$tmp"; \
+		"$$tmp"
+
+test-i2c-hid-descriptor:
+	@tmp=$$(mktemp); trap 'rm -f "$$tmp"' EXIT; \
+		$(CC) -std=c11 -Wall -Wextra -Werror -pedantic \
+			drivers/hid/i2c_hid/i2c_hid_descriptor.c \
+			tools/test-i2c-hid-descriptor.c -o "$$tmp"; \
 		"$$tmp"
 
 test-xnu-entry:
