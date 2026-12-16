@@ -6,7 +6,7 @@
 #include "../i2c/designware/dw_i2c_readonly.h"
 
 class DebXNUIntelLPSSProbe : public IOService {
-    OSDeclareDefaultStructors(DebXNUIntelLPSSProbe)
+    OSDeclareDefaultStructors(DebXNUIntelLPSSProbe);
 
 public:
     bool start(IOService *provider) override;
@@ -48,8 +48,8 @@ DebXNUIntelLPSSProbe::start(IOService *provider)
     /*
      * This first-stage probe deliberately does not enable bus mastering,
      * change PCI power state, reset the LPSS block, or write controller
-     * registers. It only maps the already-enumerated BAR descriptor through
-     * the IOPCIFamily resource interface and reads the three identification
+     * registers. It accesses the already-enumerated BAR through IOPCIFamily's
+     * read-only device-memory interface and reads three identification
      * registers.
      */
     bar0 = pci->getDeviceMemoryWithIndex(0);
