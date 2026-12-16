@@ -77,7 +77,15 @@ for path in \
     "$APPLE_APIC/AppleAPIC.cpp" "$APPLE_APIC/Apple8259PIC.h" "$APPLE_APIC/Info-AppleAPIC.plist" \
     "$GENERIC/AppleI386CPU.cpp" "$GENERIC/AppleI386PlatformExpert.cpp" "$GENERIC/Info.plist" \
     "$PD_APIC/PICShared.h" "$PD_LIBKMOD/c_start.c" "$PD_LIBKMOD/c_stop.c" \
-    "$PUBLIC_HEADERS" "$PRIVATE_HEADERS" "$SDKROOT/usr/local/include/kernel"; do
+    "$PUBLIC_HEADERS" "$PRIVATE_HEADERS" "$SDKROOT/usr/local/include/kernel" \
+    "$ROOT/drivers/intel-lpss/Info.plist" \
+    "$ROOT/drivers/intel-lpss/DebXNUIntelLPSSProbe.cpp" \
+    "$ROOT/drivers/i2c/designware/dw_i2c_readonly.h" \
+    "$ROOT/drivers/i2c/designware/dw_i2c_readonly.c" \
+    "$ROOT/drivers/acpi/Info-HPACPIResourceProbe.plist" \
+    "$ROOT/drivers/acpi/DebXNUHPACPIResourceProbe.cpp" \
+    "$ROOT/drivers/acpi/acpi_resource_parser.h" \
+    "$ROOT/drivers/acpi/acpi_resource_parser.c"; do
     [[ -e "$path" ]] || {
         echo "Missing pinned source or XNU header path: $path" >&2
         echo "Ensure XNU SDK headers and pinned Apple OSS sources are prepared." >&2
@@ -247,6 +255,21 @@ make_bundle AppleI386GenericPlatform com.apple.kext.AppleI386GenericPlatform 1.0
     "$GENERIC/AppleI386CPU.cpp" \
     "$GENERIC/AppleI386PlatformExpert.cpp"
 
+# This diagnostic bundle matches only the HP Pavilion Intel LPSS I2C0 PCI ID.
+# It is a read-only component probe: no reset, power-state, bus-master, or I2C
+# transfer writes are performed. Collection inclusion remains opt-in.
+make_bundle DebXNUIntelLPSSProbe org.debxnu.driver.IntelLPSSProbe 0.1.0 \
+    "$ROOT/drivers/intel-lpss/Info.plist" \
+    "$ROOT/drivers/intel-lpss/DebXNUIntelLPSSProbe.cpp" \
+    "$ROOT/drivers/i2c/designware/dw_i2c_readonly.c"
+
+# This opt-in ACPI probe evaluates only the ELAN0710 device _CRS method and
+# parses the returned resource template; it does not access the I2C controller.
+make_bundle DebXNUHPACPIResourceProbe org.debxnu.driver.HPACPIResourceProbe 0.1.0 \
+    "$ROOT/drivers/acpi/Info-HPACPIResourceProbe.plist" \
+    "$ROOT/drivers/acpi/DebXNUHPACPIResourceProbe.cpp" \
+    "$ROOT/drivers/acpi/acpi_resource_parser.c"
+
 # kc-builder's x86_64 collection path requires MH_BUNDLE relocations. Apple KPI
 # pseudo-KEXTs are metadata-only dependency records; the kernel's actual symbol
 # table remains the source of executable KPI symbols and is checked during KC
@@ -292,6 +315,7 @@ done
     echo "AppleAPIC revision: $(git -C "$APPLE_APIC" rev-parse HEAD)"
     echo "KEXT file type: MH_BUNDLE (required by pinned kc-builder x86_64 relocation path)"
     echo "Platform expert: AppleI386GenericPlatform from PureDarwin source"
+    echo "HP Pavilion I2C probe: optional, read-only PCI 8086:a368 DesignWare component probe"
     echo "Scope: generic x86 platform expert; not full AML/ACPI device enumeration"
     echo "KPI pseudo-KEXTs: metadata-only dependency records; symbols are resolved against the XNU kernel image"
     echo

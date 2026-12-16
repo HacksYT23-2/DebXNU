@@ -3,7 +3,7 @@ name: XNU x86_64 development build
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'boot/**']
+    branches: [main, 'boot/**', 'platform/**']
     paths:
       - .github/workflows/xnu-build.yml
       - Makefile
@@ -33,6 +33,15 @@ on:
       - tools/inspect-kernel-collection.py
       - tools/inspect-macho-bundle.py
       - tools/test-macho-bundle-inspector.py
+      - config/platforms/**
+      - drivers/**
+      - tools/test-acpi-resource-parser.c
+      - tools/test-i2c-hid-descriptor.c
+      - tools/test-i2c-hid-transport.c
+      - tools/test-dw-i2c-readonly.c
+      - tools/validate-hp-platform-profile.py
+      - tools/test-hp-platform-profile.py
+      - docs/platform/**
       - scripts/test-macho-bundle-inspector.sh
       - tools/inspect-kernel-collection.py
       - docs/PUREDARWIN_XNU_LOADER_EVALUATION.md
@@ -46,6 +55,15 @@ permissions:
   contents: read
 
 jobs:
+  test-hp-platform:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out Debxnu
+        uses: actions/checkout@v4
+      - name: Test the evidence-backed HP Pavilion profile and DesignWare decoder
+        run: make test-hp-platform-profile test-dw-i2c-readonly test-acpi-resources test-i2c-hid-descriptor test-i2c-hid-transport
+
   build-xnu:
     runs-on: macos-15-intel
     timeout-minutes: 90
@@ -197,7 +215,7 @@ jobs:
       - name: Verify relocatable boot KEXT bundle file types and metadata
         run: |
           set -euo pipefail
-          for name in IOACPIFamily AppleAPIC AppleI386GenericPlatform; do
+          for name in IOACPIFamily AppleAPIC AppleI386GenericPlatform DebXNUIntelLPSSProbe DebXNUHPACPIResourceProbe; do
             bundle="build/boot-kexts/$name.kext"
             binary="$bundle/Contents/MacOS/$name"
             test -s "$bundle/Contents/Info.plist"
@@ -209,6 +227,8 @@ jobs:
             ! grep -q KEXTBUNDLE "build/boot-kexts/$name.header.txt"
           done
           test -s build/boot-kexts/SOURCE_REVISION.txt
+          grep -Fq "DebXNUIntelLPSSProbe" build/boot-kexts/SOURCE_REVISION.txt
+          grep -Fq "DebXNUHPACPIResourceProbe" build/boot-kexts/SOURCE_REVISION.txt
           find build/boot-kexts/KPI -name Info.plist -type f -print -exec plutil -lint {} \;
 
       - name: Upload XNU 11417 boot KEXT bundles
