@@ -209,16 +209,16 @@ The uploaded `/proc/interrupts` output now provides a direct runtime correlation
 
 The active ACPI interrupt resource value `0x4A` (decimal 74) therefore matches Linux IRQ 74, and Linux reports it in the I/O-APIC domain with `fasteoi` handling attached to `ELAN0710:01`. The counter was 39,891 at capture time, confirming the interrupt was actively serviced. Strictly, `/proc/interrupts` displays Linux IRQ numbers; the matching value and IO-APIC domain are strong runtime evidence for the ACPI route, not a substitute for tracing the kernel's IRQ-domain mapping when implementing the native XNU route.
 
-The same \`TPAD\` object also exposes the HID-over-I2C device descriptor register through the standard HID-I2C \`_DSM\` UUID \`3cdff6f7-4267-4555-ad05-b30a3d8938de\`:
+The same `TPAD` object also exposes the HID-over-I2C device descriptor register through the standard HID-I2C `_DSM` UUID `3cdff6f7-4267-4555-ad05-b30a3d8938de`:
 
-- The selected \`TPID\` row is \`{ 0xFE, 0x15, One, "ELAN0710", "PNP0C50" }\`.
-- The \`_CRS\` method copies row element 1 into the I2C slave address, so the selected address is \`0x15\`.
-- The \`_CRS\` method copies row element 2 into \`HID2\`; the HID-I2C \`_DSM\` function 1 returns \`HID2\`, so the HID descriptor register address is \`0x0001\`.
-- The \`_DSM\` function 0 query returns the one-byte function-support bitmap \`0x03\`, advertising functions 0 and 1.
+- The selected `TPID` row is `{ 0xFE, 0x15, One, "ELAN0710", "PNP0C50" }`.
+- The `_CRS` method copies row element 1 into the I2C slave address, so the selected address is `0x15`.
+- The `_CRS` method copies row element 2 into `HID2`; the HID-I2C `_DSM` function 1 returns `HID2`, so the HID descriptor register address is `0x0001`.
+- The `_DSM` function 0 query returns the one-byte function-support bitmap `0x03`, advertising functions 0 and 1.
 
 This gives DebXNU the descriptor-register pointer needed for a first I2C-HID descriptor read. The 30-byte descriptor contents themselves have not yet been read from the physical device; our current descriptor test fixture remains synthetic.
 
-The active \`TPAD._STA\` is selected by the firmware's \`TPDD\` state. Its DSDT branches return present for \`TPDD\` values 0 and 2, and absent for value 1. Linux's successful ELAN0710 enumeration confirms the device is present during the supplied capture, but the report does not expose the raw \`TPDD\` value.
+The active `TPAD._STA` is selected by the firmware's `TPDD` state. Its DSDT branches return present for `TPDD` values 0 and 2, and absent for value 1. Linux's successful ELAN0710 enumeration confirms the device is present during the supplied capture, but the report does not expose the raw `TPDD` value.
 
 The `TPAD` namespace object exposes a dynamic `_HID` method and a `_CID` method. Its `TPID` package contains the fallback row `"ELAN0710"` / `"PNP0C50"`; the runtime Linux device name and HID ID confirm that the active device is this ELAN HID-over-I2C path. This resolves the earlier candidates: `ELAN2097` and `SYNA2393` were conditional alternatives in other namespace methods, not the runtime device reported by Linux.
 
