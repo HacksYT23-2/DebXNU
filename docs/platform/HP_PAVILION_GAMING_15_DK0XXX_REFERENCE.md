@@ -185,3 +185,41 @@ The capture also includes an ACPI `MSDM` table. Its payload was deliberately not
 3. Implement/validate the ACPI platform expert, MADT/APIC discovery, timer setup, and PCI configuration-space enumeration before attempting graphics or peripheral drivers.
 4. Treat DMAR/VT-d setup as a separate milestone; the presence of the DMAR table alone does not mean DMA remapping is initialized by DebXNU.
 5. Use the PCI IDs above as the first hardware compatibility matrix for this laptop, with the Linux driver names serving only as identification clues—not as drivers that can be loaded by XNU.
+
+
+## OEM DSDT disassembly and active touchpad correlation
+
+The supplied `dsdt.dsl` was correlated with `input-devices.txt` and `input-kernel.txt`. The active device is now identified:
+
+- Linux input name: `ELAN0710:01 04F3:30ED Touchpad` (with a corresponding mouse interface).
+- HID vendor/product: `04F3:30ED`.
+- Linux parent path: `0000:00:15.0 / i2c_designware.0 / i2c-0 / i2c-ELAN0710:01`.
+- Kernel driver: `hid-multitouch` over I2C HID.
+- ACPI namespace: `\\_SB.PCI0.I2C0.TPAD`.
+- DSDT `TPAD` I2C resource: 7-bit slave address `0x15`, controller `\\_SB.PCI0.I2C0`, bus speed `0x00061A80` (400,000 Hz).
+- DSDT `TPAD` GPIO interrupt resource: controller `\\_SB.PCI0.GPI0`, pin `0x32` (decimal 50), level-triggered, active-high, exclusive-and-wake, pull-up.
+
+The `TPAD` namespace object exposes a dynamic `_HID` method and a `_CID` method. Its `TPID` package contains the fallback row `"ELAN0710"` / `"PNP0C50"`; the runtime Linux device name and HID ID confirm that the active device is this ELAN HID-over-I2C path. This resolves the earlier candidates: `ELAN2097` and `SYNA2393` were conditional alternatives in other namespace methods, not the runtime device reported by Linux.
+
+A separate `TPD0` object is scoped beneath `\\_SB.PCI0.I2C1` and its `_STA` method unconditionally returns zero in the disassembled DSDT. It is therefore not the active touchpad endpoint in this capture. Do not confuse that alternate/disabled I2C1 object with the active `I2C0.TPAD` device.
+
+### Disassembly-log caveats
+
+The uploaded `iasl.log` reports namespace-resolution diagnostics during the `-da` multi-table operation:
+
+- Unresolved relative references `^^^WMID.WEI1`, `^^^WMID.WED1`, `^^GFX0.CLID`, and `^^WMID.BRTE`, with “Path has too many parent prefixes” / `AE_NOT_FOUND`.
+- Repeated `AE_ALREADY_EXISTS` reports while resolving `\\_SB.PCI0.RP01.PXSX.TURP` (from `ssdt9.dat`) and `\\_SB.PTID` (from `ssdt8.dat`).
+
+These are diagnostics from the disassembly/namespace-resolution run. They are not, by themselves, proof that the running firmware interpreter fails on those objects; in particular, the active I2C HID touchpad enumerates successfully under Linux. Retain the raw DSDT/SSDT binaries as the source of truth and do not patch firmware based only on these log messages. A separate DSDT pass with the SSDTs supplied as external resolution inputs is appropriate before treating unresolved method references or duplicate-name diagnostics as actual platform defects.
+
+## DebXNU input-driver requirements from this capture
+
+For this laptop profile, the first native input implementation needs to support:
+
+1. Intel Serial IO I2C controller at PCI `00:15.0` (`8086:a368`), already identified by the platform inventory.
+2. ACPI resource parsing for the `TPAD` I2C serial-bus descriptor and GPIO interrupt descriptor.
+3. I2C HID enumeration for `ELAN0710:01`, HID ID `04F3:30ED`, compatible ID `PNP0C50`, I2C address `0x15`.
+4. GPIO interrupt routing for the touchpad's active-high, level-triggered, wake-capable pin 50 on `GPI0`.
+5. HID multitouch report parsing and input event delivery.
+
+The OpenCore kext inventory remains a macOS implementation clue only. DebXNU must supply XNU-compatible code or a deliberate source port; the presence of VoodooI2C/VoodooI2CHID does not make those prebuilt bundles directly loadable.
