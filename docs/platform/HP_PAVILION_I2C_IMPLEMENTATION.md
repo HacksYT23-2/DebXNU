@@ -6,6 +6,8 @@ The initial laptop target is the HP Pavilion Gaming 15-dk0xxx. The supplied live
 
 The active touchpad is `ELAN0710:01` (`04F3:30ED`) at ACPI path `\\_SB.PCI0.I2C0.TPAD`, I2C address `0x15`, 400 kHz. Its DSDT active `_CRS` returns the I2C resource plus `SBFI`, an `Interrupt()` descriptor for IRQ value 74. Linux reports the device on IRQ 74 in the `IR-IO-APIC` domain with `fasteoi` handling. The alternative `SBFG` GPIO descriptor (pin 50) is not selected by the active `_CRS` return path.
 
+The OEM DSDT's active \`TPAD\` device also provides the HID-over-I2C descriptor register through \`_DSM\` UUID \`3cdff6f7-4267-4555-ad05-b30a3d8938de\`. Its function-support query returns bitmap \`0x03\`; function 1 returns \`HID2\`. The selected \`TPID\` row is \`{ 0xFE, 0x15, One, "ELAN0710", "PNP0C50" }\`, and \`TPAD._CRS\` copies row element 2 into \`HID2\`. Therefore the descriptor register address is \`0x0001\`. The actual 30-byte HID descriptor has not yet been read from the laptop.
+
 The machine-specific facts are also captured in `config/platforms/hp-pavilion-gaming-15-dk0xxx.json`. Validate it using `make test-hp-platform-profile`.
 
 ## Upstream implementation reference

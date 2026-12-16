@@ -56,6 +56,16 @@ def validate(data: dict[str, Any]) -> None:
     if number(touchpad["bus_frequency_hz"], "I2C bus frequency") != 400_000:
         raise ValueError("touchpad bus frequency does not match the DSDT resource")
 
+    hid_dsm = touchpad["hid_i2c_dsm"]
+    if hid_dsm["uuid"] != "3cdff6f7-4267-4555-ad05-b30a3d8938de":
+        raise ValueError("unexpected HID-over-I2C _DSM UUID")
+    if number(hid_dsm["function_support_bitmap"], "HID-I2C _DSM function bitmap") != 0x03:
+        raise ValueError("HID-over-I2C _DSM function bitmap does not advertise function 1")
+    if number(hid_dsm["descriptor_register_function"], "HID descriptor _DSM function") != 1:
+        raise ValueError("HID descriptor register must be returned by _DSM function 1")
+    if number(hid_dsm["descriptor_register_address"], "HID descriptor register address") != 0x0001:
+        raise ValueError("HID descriptor register address does not match the DSDT TPID row")
+
     interrupt = touchpad["interrupt"]
     acpi_irq = number(interrupt["acpi_interrupt_number"], "ACPI IRQ")
     linux_irq = number(interrupt["linux_irq_number"], "Linux IRQ")

@@ -46,6 +46,13 @@
       "controller_acpi_path": "\\_SB.PCI0.GPI0",
       "pin": 50,
       "selected_by_active_crs": false
+    },
+    "hid_i2c_dsm": {
+      "uuid": "3cdff6f7-4267-4555-ad05-b30a3d8938de",
+      "function_support_bitmap": "0x03",
+      "descriptor_register_function": 1,
+      "descriptor_register_address": "0x0001",
+      "evidence": "TPAD _DSM function 1 returns HID2; HID2 is copied from the selected TPID row element 2, whose value is One for ELAN0710"
     }
   },
   "evidence": {

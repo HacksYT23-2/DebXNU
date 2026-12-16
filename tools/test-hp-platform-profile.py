@@ -40,6 +40,18 @@ class HPPlatformProfileTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "HID/CID"):
             module.validate(data)
 
+    def test_rejects_wrong_hid_descriptor_register(self) -> None:
+        data = copy.deepcopy(self.profile)
+        data["touchpad"]["hid_i2c_dsm"]["descriptor_register_address"] = "0x0002"
+        with self.assertRaisesRegex(ValueError, "descriptor register address"):
+            module.validate(data)
+
+    def test_rejects_wrong_hid_dsm_uuid(self) -> None:
+        data = copy.deepcopy(self.profile)
+        data["touchpad"]["hid_i2c_dsm"]["uuid"] = "00000000-0000-0000-0000-000000000000"
+        with self.assertRaisesRegex(ValueError, "_DSM UUID"):
+            module.validate(data)
+
     def test_rejects_irq_mismatch(self) -> None:
         data = copy.deepcopy(self.profile)
         data["touchpad"]["interrupt"]["linux_irq_number"] = 16
