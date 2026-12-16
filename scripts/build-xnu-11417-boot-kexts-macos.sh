@@ -81,7 +81,11 @@ for path in \
     "$ROOT/drivers/intel-lpss/Info.plist" \
     "$ROOT/drivers/intel-lpss/DebXNUIntelLPSSProbe.cpp" \
     "$ROOT/drivers/i2c/designware/dw_i2c_readonly.h" \
-    "$ROOT/drivers/i2c/designware/dw_i2c_readonly.c"; do
+    "$ROOT/drivers/i2c/designware/dw_i2c_readonly.c" \
+    "$ROOT/drivers/acpi/Info-HPACPIResourceProbe.plist" \
+    "$ROOT/drivers/acpi/DebXNUHPACPIResourceProbe.cpp" \
+    "$ROOT/drivers/acpi/acpi_resource_parser.h" \
+    "$ROOT/drivers/acpi/acpi_resource_parser.c"; do
     [[ -e "$path" ]] || {
         echo "Missing pinned source or XNU header path: $path" >&2
         echo "Ensure XNU SDK headers and pinned Apple OSS sources are prepared." >&2
@@ -258,6 +262,13 @@ make_bundle DebXNUIntelLPSSProbe org.debxnu.driver.IntelLPSSProbe 0.1.0 \
     "$ROOT/drivers/intel-lpss/Info.plist" \
     "$ROOT/drivers/intel-lpss/DebXNUIntelLPSSProbe.cpp" \
     "$ROOT/drivers/i2c/designware/dw_i2c_readonly.c"
+
+# This opt-in ACPI probe evaluates only the ELAN0710 device _CRS method and
+# parses the returned resource template; it does not access the I2C controller.
+make_bundle DebXNUHPACPIResourceProbe org.debxnu.driver.HPACPIResourceProbe 0.1.0 \
+    "$ROOT/drivers/acpi/Info-HPACPIResourceProbe.plist" \
+    "$ROOT/drivers/acpi/DebXNUHPACPIResourceProbe.cpp" \
+    "$ROOT/drivers/acpi/acpi_resource_parser.c"
 
 # kc-builder's x86_64 collection path requires MH_BUNDLE relocations. Apple KPI
 # pseudo-KEXTs are metadata-only dependency records; the kernel's actual symbol
