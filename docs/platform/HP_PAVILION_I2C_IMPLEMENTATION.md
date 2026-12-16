@@ -54,6 +54,12 @@ The protocol layout is referenced from Linux's public HID-over-I2C header; no Li
 
 Run \`make test-i2c-hid-descriptor\` for ten host-side tests covering valid field decoding, optional output support, size/version errors, invalid registers, transfer bounds, and null arguments.
 
+### HID-over-I2C command and report framing
+
+The helper in \`drivers/hid/i2c_hid/i2c_hid_transport.c\` builds protocol command bytes from the parsed HID descriptor and validates length-prefixed input-report packets. It handles the command register prefix, short/extended report IDs, GET_REPORT's data-register suffix, SET_POWER ON/SLEEP, and bounds-checked report extraction.
+
+This is still a pure encoder/decoder layer. It does not read or write the I2C bus, schedule commands, manage reset completion, or feed HID reports into IOHIDFamily. Run \`make test-i2c-hid-transport\` for ten protocol framing tests.
+
 ## Remaining driver work
 
 The full native stack is intentionally split into testable layers:
