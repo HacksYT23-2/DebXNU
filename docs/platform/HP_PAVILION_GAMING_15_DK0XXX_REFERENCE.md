@@ -197,7 +197,7 @@ The supplied `dsdt.dsl` was correlated with `input-devices.txt` and `input-kerne
 - Kernel driver: `hid-multitouch` over I2C HID.
 - ACPI namespace: `\\_SB.PCI0.I2C0.TPAD`.
 - DSDT `TPAD` I2C resource: 7-bit slave address `0x15`, controller `\\_SB.PCI0.I2C0`, bus speed `0x00061A80` (400,000 Hz).
-- DSDT `TPAD` GPIO interrupt resource: controller `\\_SB.PCI0.GPI0`, pin `0x32` (decimal 50), level-triggered, active-high, exclusive-and-wake, pull-up.
+- DSDT `TPAD` active `_CRS` interrupt resource: `SBFI` is an ACPI Interrupt descriptor for interrupt `0x4A` (decimal 74), level-triggered, active-high, exclusive-and-wake. The separately defined `SBFG` GPIO resource points to `\\_SB.PCI0.GPI0` pin `0x32` (decimal 50), but `_CRS` contains a literal `If (Zero)` branch around `SBFG`, so that GPIO descriptor is not selected by the active return path. Linux's supplied logs do not identify the routed interrupt number; runtime routing still needs correlation.
 
 The `TPAD` namespace object exposes a dynamic `_HID` method and a `_CID` method. Its `TPID` package contains the fallback row `"ELAN0710"` / `"PNP0C50"`; the runtime Linux device name and HID ID confirm that the active device is this ELAN HID-over-I2C path. This resolves the earlier candidates: `ELAN2097` and `SYNA2393` were conditional alternatives in other namespace methods, not the runtime device reported by Linux.
 
@@ -219,7 +219,7 @@ For this laptop profile, the first native input implementation needs to support:
 1. Intel Serial IO I2C controller at PCI `00:15.0` (`8086:a368`), already identified by the platform inventory.
 2. ACPI resource parsing for the `TPAD` I2C serial-bus descriptor and GPIO interrupt descriptor.
 3. I2C HID enumeration for `ELAN0710:01`, HID ID `04F3:30ED`, compatible ID `PNP0C50`, I2C address `0x15`.
-4. GPIO interrupt routing for the touchpad's active-high, level-triggered, wake-capable pin 50 on `GPI0`.
+4. ACPI interrupt routing for the touchpad's active-high, level-triggered, wake-capable `SBFI` descriptor (`0x4A`); confirm the actual Linux IRQ/GSI mapping before implementation. The `GPI0` pin `0x32` resource is present in AML but is not selected by the current `_CRS` return path.
 5. HID multitouch report parsing and input event delivery.
 
 The OpenCore kext inventory remains a macOS implementation clue only. DebXNU must supply XNU-compatible code or a deliberate source port; the presence of VoodooI2C/VoodooI2CHID does not make those prebuilt bundles directly loadable.
