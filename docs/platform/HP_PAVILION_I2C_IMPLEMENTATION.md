@@ -36,6 +36,16 @@ The KEXT is built as an x86_64 `MH_BUNDLE` for the existing kernel-collection bu
 
 This probe only verifies that the expected hardware component is visible. It does not yet drive the bus or publish I2C client devices.
 
+### ACPI resource parser and _CRS probe
+
+The portable parser in \`drivers/acpi/acpi_resource_parser.c\` handles binary resource-template data returned by \`IOACPIPlatformDevice::evaluateObject("_CRS")\`. It extracts I2C SerialBus resources and Extended Interrupt resources, skips other well-formed descriptors (including SPI/UART SerialBus variants), validates bounds and descriptor lengths, and requires an EndTag. It does not execute AML or access hardware itself.
+
+Run \`make test-acpi-resources\` for the host-side descriptor fixture and malformed-input tests. The fixture matches the observed HP I2C address \`0x15\`, 400 kHz speed, and interrupt value \`0x4a\`.
+
+\`drivers/acpi/DebXNUHPACPIResourceProbe.cpp\` is an opt-in XNU KEXT matching the ACPI HID \`ELAN0710\`. It evaluates that device's \`_CRS\` method, parses the returned \`OSData\`, and logs the discovered I2C and interrupt resources. It performs no controller register writes or I2C transfers. Evaluating an ACPI method still invokes firmware AML, so the probe is intentionally excluded from the default boot collection.
+
+The optional collection flag \`INCLUDE_HP_I2C_PROBE=1\` now adds both the Intel LPSS component probe and the ELAN0710 ACPI resource probe. With the flag unset (the default), the boot collection remains unchanged.
+
 ## Remaining driver work
 
 The full native stack is intentionally split into testable layers:
