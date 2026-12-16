@@ -199,6 +199,14 @@ The supplied `dsdt.dsl` was correlated with `input-devices.txt` and `input-kerne
 - DSDT `TPAD` I2C resource: 7-bit slave address `0x15`, controller `\\_SB.PCI0.I2C0`, bus speed `0x00061A80` (400,000 Hz).
 - DSDT `TPAD` active `_CRS` interrupt resource: `SBFI` is an ACPI Interrupt descriptor for interrupt `0x4A` (decimal 74), level-triggered, active-high, exclusive-and-wake. The separately defined `SBFG` GPIO resource points to `\\_SB.PCI0.GPI0` pin `0x32` (decimal 50), but `_CRS` contains a literal `If (Zero)` branch around `SBFG`, so that GPIO descriptor is not selected by the active return path. Linux's supplied logs do not identify the routed interrupt number; runtime routing still needs correlation.
 
+The uploaded `/proc/interrupts` output now provides a direct runtime correlation for that resource:
+
+```
+74: ... IR-IO-APIC 74-fasteoi ELAN0710:01
+```
+
+The active ACPI interrupt resource value `0x4A` (decimal 74) therefore matches Linux IRQ 74, and Linux reports it in the I/O-APIC domain with `fasteoi` handling attached to `ELAN0710:01`. The counter was 39,891 at capture time, confirming the interrupt was actively serviced. Strictly, `/proc/interrupts` displays Linux IRQ numbers; the matching value and IO-APIC domain are strong runtime evidence for the ACPI route, not a substitute for tracing the kernel's IRQ-domain mapping when implementing the native XNU route.
+
 The `TPAD` namespace object exposes a dynamic `_HID` method and a `_CID` method. Its `TPID` package contains the fallback row `"ELAN0710"` / `"PNP0C50"`; the runtime Linux device name and HID ID confirm that the active device is this ELAN HID-over-I2C path. This resolves the earlier candidates: `ELAN2097` and `SYNA2393` were conditional alternatives in other namespace methods, not the runtime device reported by Linux.
 
 A separate `TPD0` object is scoped beneath `\\_SB.PCI0.I2C1` and its `_STA` method unconditionally returns zero in the disassembled DSDT. It is therefore not the active touchpad endpoint in this capture. Do not confuse that alternate/disabled I2C1 object with the active `I2C0.TPAD` device.
