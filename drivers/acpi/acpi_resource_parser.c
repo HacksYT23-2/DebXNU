@@ -222,8 +222,16 @@ debxnu_acpi_parse_resource_template(
             }
 
             if (tag == ACPI_LARGE_I2C_SERIALBUS) {
-                status = parse_i2c_serialbus(
-                    bytes + offset, item_length, result);
+                /*
+                 * ACPI reuses 0x8e for I2C, SPI and UART. Only parse the
+                 * I2C SerialBusType (1); skip other well-formed bus types.
+                 */
+                if (item_length < 6u) {
+                    status = DEBXNU_ACPI_RESOURCE_TRUNCATED;
+                } else if (bytes[offset + 5u] == ACPI_I2C_SERIALBUS_TYPE) {
+                    status = parse_i2c_serialbus(
+                        bytes + offset, item_length, result);
+                }
             } else if (tag == ACPI_LARGE_EXTENDED_INTERRUPT) {
                 status = parse_extended_interrupt(
                     bytes + offset, item_length, result);
